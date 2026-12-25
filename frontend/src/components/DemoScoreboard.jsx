@@ -2,6 +2,17 @@ import React, { useEffect, useState } from 'react'
 import { fetchDemoMatch, fetchRecentBalls } from '../api/matchApi.js'
 import '../styles/scoreboard.css'
 
+function describeBall(ball) {
+  if (ball.isWicket) return 'Wicket'
+  if (ball.extraType === 'wide') return 'Wide'
+  if (ball.extraType === 'no_ball') return 'No-ball'
+  if (ball.boundary === 4) return 'Four'
+  if (ball.boundary === 6) return 'Six'
+  const runs = ball.runs + ball.extras
+  if (runs === 0) return 'Dot ball'
+  return runs === 1 ? '1 run' : runs + ' runs'
+}
+
 export function DemoScoreboard() {
   const [match, setMatch] = useState(null)
   const [balls, setBalls] = useState([])
@@ -67,8 +78,7 @@ export function DemoScoreboard() {
           {balls.map(ball => <li key={ball.seq}>
             <span>#{ball.seq}</span>
             <span>{ball.bowler} to {ball.batter}</span>
-            <strong>{ball.isWicket ? 'Wicket' : ball.extraType === 'wide' ? 'Wide' :
-              ball.extraType === 'no_ball' ? 'No-ball' : (ball.runs + ball.extras) + ' runs'}</strong>
+            <strong>{describeBall(ball)}</strong>
           </li>)}
         </ul>
       </div>}
