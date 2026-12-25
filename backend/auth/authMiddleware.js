@@ -1,4 +1,4 @@
-import { verifyToken } from './tokens.js'
+import { verifyToken } from './jwtUtils.js'
 
 export async function requireUser(req, res, next) {
   const token = req.get('Authorization')?.match(/^Bearer +([^\s]+)$/i)?.[1]
@@ -13,7 +13,7 @@ export async function requireUser(req, res, next) {
   }
 
   // Read the current role so a removed admin loses access immediately.
-  const { pool } = await import('../db/pool.js')
+  const { pool } = await import('../db/databasePool.js')
   const { rows: [user] } = await pool.query(
     'SELECT id, email, name, role FROM users WHERE id = $1', [id]
   )

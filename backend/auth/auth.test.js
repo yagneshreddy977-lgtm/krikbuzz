@@ -1,11 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
-import { hashPassword, matchesPassword } from './passwords.js'
-import { validate } from './input.js'
+import { hashPassword, matchesPassword } from './passwordUtils.js'
+import { validate } from './authValidation.js'
 
 process.env.JWT_SECRET = randomBytes(48).toString('hex')
-const { signToken, verifyToken } = await import('./tokens.js')
+const { signToken, verifyToken } = await import('./jwtUtils.js')
 
 test('only accepted fields reach signup', () => {
   const req = { body: { email: ' A@EXAMPLE.COM ', name: ' A ', password: 'password1', role: 'admin' } }

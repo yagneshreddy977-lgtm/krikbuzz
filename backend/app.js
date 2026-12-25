@@ -1,6 +1,6 @@
 import express from 'express'
-import { auth } from './auth/routes.js'
-import { requireUser, requireAdmin } from './auth/access.js'
+import { auth } from './auth/authRoutes.js'
+import { requireUser, requireAdmin } from './auth/authMiddleware.js'
 
 export const app = express()
 app.disable('x-powered-by')
@@ -24,7 +24,7 @@ app.get('/api/health', (_req, res) => {
 app.get('/api/ready', async (_req, res) => {
   res.set('Cache-Control', 'no-store')
   try {
-    const { pool } = await import('./db/pool.js')
+    const { pool } = await import('./db/databasePool.js')
     await pool.query('SELECT 1 FROM users, balls, predictions, chat_messages LIMIT 0')
     res.json({ status: 'ok' })
   } catch {

@@ -1,7 +1,7 @@
 import { randomUUID, randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import assert from 'node:assert/strict'
-import { pool } from '../db/pool.js'
+import { pool } from '../db/databasePool.js'
 
 if (process.env.NODE_ENV === 'production') throw Error('Use a development database')
 process.env.JWT_SECRET = randomBytes(48).toString('hex')

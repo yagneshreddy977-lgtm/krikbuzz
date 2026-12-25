@@ -1,8 +1,8 @@
 import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
-import { validate } from './input.js'
-import { hashPassword, matchesPassword } from './passwords.js'
-import { signToken } from './tokens.js'
+import { validate } from './authValidation.js'
+import { hashPassword, matchesPassword } from './passwordUtils.js'
+import { signToken } from './jwtUtils.js'
 
 export const auth = Router()
 const limit = rateLimit({
@@ -20,7 +20,7 @@ auth.use((_req, res, next) => {
 })
 
 auth.post('/signup', limit, validate(true), async (req, res) => {
-  const { pool } = await import('../db/pool.js')
+  const { pool } = await import('../db/databasePool.js')
   const { email, name, password } = req.credentials
   const hash = await hashPassword(password)
   // Let PostgreSQL assign the fan role and handle simultaneous signups.
@@ -34,7 +34,7 @@ auth.post('/signup', limit, validate(true), async (req, res) => {
 })
 
 auth.post('/login', limit, validate(false), async (req, res) => {
-  const { pool } = await import('../db/pool.js')
+  const { pool } = await import('../db/databasePool.js')
   const { email, password } = req.credentials
   const { rows: [account] } = await pool.query(
     'SELECT id, email, name, role, password_hash FROM users WHERE lower(email) = $1', [email]

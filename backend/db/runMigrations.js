@@ -1,5 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises'
-import { pool } from './pool.js'
+import { pool } from './databasePool.js'
 
 const folder = new URL('./migrations/', import.meta.url)
 const db = await pool.connect()
