@@ -65,8 +65,28 @@ try {
     assert.equal(typeof item.messageId, 'string')
   }
   console.log('Chat sign-in, validation, concurrent rate limiting and history passed')
+  const messageId = chat.messages[0].messageId
+  const remove = { messageId, action: 'remove', reason: 'Integration test' }
+  assert.equal((await request('chat/moderation', { user: users[1] })).status, 403)
+  assert.equal((await request('chat/moderation', { user: users[1], body: remove })).status, 403)
+  await pool.query("UPDATE users SET role='admin' WHERE id=$1", [users[2]])
+  const removeResults = await Promise.all([remove, remove].map(body =>
+    request('chat/moderation', { user: users[2], body })))
+  assert.deepEqual(removeResults.map(response => response.status).sort(), [200, 409])
+  const publicChat = await request('chat').then(response => response.json())
+  assert.equal(publicChat.messages.some(item => item.messageId === messageId), false)
+  const restore = { ...remove, action: 'restore', reason: 'Review complete' }
+  assert.equal((await request('chat/moderation', { user: users[2], body: restore })).status, 200)
+  const restoredChat = await request('chat').then(response => response.json())
+  assert.equal(restoredChat.messages.some(item => item.messageId === messageId), true)
+  const log = await request('chat/moderation', { user: users[2] }).then(response => response.json())
+  assert.deepEqual(log.actions.map(({ action, reason, moderator }) => [action, reason, moderator]), [
+    ['restore', 'Review complete', 'Fan 2'], ['remove', 'Integration test', 'Fan 2']
+  ])
+  console.log('Admin-only moderation, public removal, restoration and audit history passed')
 } finally {
   server.close()
+  await pool.query('DELETE FROM chat_moderation_actions WHERE match_id = $1', [id])
   await pool.query('DELETE FROM chat_messages WHERE match_id = $1', [id])
   await pool.query('DELETE FROM predictions WHERE match_id = $1', [id])
   await pool.query('DELETE FROM balls WHERE match_id = $1', [id])

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { fanRequest } from '../api/fanApi.js'
+import { ChatModeration } from './ChatModeration.jsx'
 
 export function MatchChat({ matchId, session }) {
   const [open, setOpen] = useState(false)
@@ -73,5 +74,7 @@ function ChatPanel({ matchId, session }) {
         <p>{item.body}</p>
       </li>)}
     </ul>}
+    {session?.user.role === 'admin' && <ChatModeration matchId={matchId} token={session.token}
+      onChange={() => setRefresh(value => value + 1)} revision={refresh} />}
   </div>
 }

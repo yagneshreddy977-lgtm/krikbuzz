@@ -1,16 +1,16 @@
 import { pool } from './databasePool.js'
 import { inTransaction } from './transaction.js'
 
-export async function readChat(matchId) {
+export async function readChat(matchId, includeRemoved = false) {
   const { rows: [match] } = await pool.query(`SELECT matches.id, COALESCE((
     SELECT jsonb_agg(message ORDER BY message.id DESC) FROM (
       SELECT chat_messages.id, chat_messages.id::text AS "messageId", users.name,
-        chat_messages.body, chat_messages.created_at AS "createdAt"
+        chat_messages.body, chat_messages.created_at AS "createdAt", chat_messages.removed_at IS NOT NULL AS removed
       FROM chat_messages JOIN users ON users.id = chat_messages.user_id
-      WHERE chat_messages.match_id = matches.id
+      WHERE chat_messages.match_id = matches.id AND (chat_messages.removed_at IS NULL OR $2)
       ORDER BY chat_messages.id DESC LIMIT 40
     ) AS message
-  ), '[]'::jsonb) AS messages FROM matches WHERE matches.id = $1`, [matchId])
+  ), '[]'::jsonb) AS messages FROM matches WHERE matches.id = $1`, [matchId, includeRemoved])
   if (!match) return null
   return match.messages.map(({ id: _id, ...message }) => message)
 }

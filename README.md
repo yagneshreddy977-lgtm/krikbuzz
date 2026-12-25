@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-Layer 11 of 16 · Match chat
+Layer 12 of 16 · Chat moderation and audit log
 
 Use Node.js 24 and npm. On Windows x64, run these commands from the project root.
 
@@ -148,6 +148,19 @@ is verified locally. Redis and deployed load testing are scheduled separately.
 Run `npm run demo:test` on a migrated development database to verify that
 50 simultaneous viewers receive the same three saved deliveries within one
 second each. Run `npm test` to check replay ordering and client reconnects.
+
+## Predictions and chat
+
+Signed-in fans can predict the upcoming over once. The first delivery locks
+the over, including wides and no-balls. An exact runs range earns 10 points
+and an adjacent range earns 3. The leaderboard totals points across demo cycles.
+
+The chat panel shows the newest 40 public messages and refreshes every two
+seconds while open. Signed-in fans can send up to five messages in ten seconds.
+Admins can remove or restore a message and must enter a reason. The admin
+audit log records the account, action, reason and time.
+
+Run `npm run fan:test` against a migrated local database to verify these flows.
 
 ## Check the connection
 
