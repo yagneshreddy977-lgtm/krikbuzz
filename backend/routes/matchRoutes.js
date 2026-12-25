@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { getMatches, getBalls, getScorecard, simulateMatch } from '../controllers/matchController.js'
 import { getPredictionWindow, getLeaderboard, getFanPredictions, postPrediction } from '../controllers/predictionController.js'
+import { getChat, sendChat } from '../controllers/chatController.js'
 import { requireUser, requireAdmin } from '../middlewares/authMiddleware.js'
 import { preventCaching } from '../middlewares/preventCaching.js'
 import { validateBallCursor } from '../validators/matchValidator.js'
@@ -15,3 +16,5 @@ matchRoutes.get('/:id/predictions', preventCaching, getPredictionWindow)
 matchRoutes.get('/:id/predictions/mine', preventCaching, requireUser, getFanPredictions)
 matchRoutes.post('/:id/predictions', preventCaching, requireUser, postPrediction)
 matchRoutes.get('/:id/leaderboard', preventCaching, getLeaderboard)
+matchRoutes.get('/:id/chat', preventCaching, getChat)
+matchRoutes.post('/:id/chat', preventCaching, requireUser, sendChat)

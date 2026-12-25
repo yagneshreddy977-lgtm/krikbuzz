@@ -8,3 +8,8 @@
 .fan-leaderboard { margin: 0; padding-left: 1.65rem; }
 .fan-leaderboard li { padding: .5rem .25rem; border-bottom: 1px solid var(--line); }
 .fan-leaderboard strong { float: right; color: var(--lime); margin-left: 1rem; }
+.chat-form { grid-template-columns: minmax(0,1fr) auto; align-items: end; }
+.chat-messages { list-style: none; margin: 0; padding: 0; max-height: 24rem; overflow-y: auto; }
+.chat-messages li { padding: .6rem .25rem; border-bottom: 1px solid var(--line); }
+.chat-messages time { color: var(--muted); font-size: .8rem; margin-left: .25rem; }
+.chat-messages p { white-space: pre-wrap; margin-top: .25rem; }
