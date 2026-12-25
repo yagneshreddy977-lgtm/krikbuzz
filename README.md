@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-Layer 5 of 16 · Demo match simulator
+Layer 7 of 16 · Live updates and reconnect replay
 
 Use Node.js 24 and npm. On Windows x64, run these commands from the project root.
 
@@ -129,9 +129,25 @@ are saved together in PostgreSQL. Restarting Express resumes the saved state.
 | GET /api/matches | Match summaries, scores and latest delivery sequences. |
 | GET /api/matches/demo/balls?since=0 | All saved deliveries with a sequence above the cursor, in order. |
 
-For this preview the browser polls the API each second. The WebSocket
-connection is the next layer. Run `npm run demo:test` on a migrated development
-database to check saved delivery order, cycle rollover, replay and admin access.
+## WebSocket updates and replay
+
+Open `/ws?matchId=demo&since=123` using the sequence of the last ball the
+client applied. The server sends missed balls first, in sequence order,
+then sends a `ready` message and switches to live balls. Each ball has
+`"type":"ball"` and an integer `seq`.
+
+The browser loads the match and its recent deliveries once over HTTP. It
+keeps the last applied sequence in memory and uses that value when its
+socket reconnects. It ignores duplicate sequences and reconnects on a gap.
+
+The hub checks PostgreSQL every 150 ms per match with live viewers. It shares
+the result with all sockets watching that match. Replay reads in batches, so
+a reconnect does not load the entire match history into memory. Live fan-out
+is verified locally. Redis and deployed load testing are scheduled separately.
+
+Run `npm run demo:test` on a migrated development database to verify that
+50 simultaneous viewers receive the same three saved deliveries within one
+second each. Run `npm test` to check replay ordering and client reconnects.
 
 ## Check the connection
 

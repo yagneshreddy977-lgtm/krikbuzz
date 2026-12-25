@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { connectMatchSocket } from '../src/api/matchSocket.js'
+
+test('reconnect with the last applied sequence and ignore duplicate or skipped events', { timeout: 3000 }, async t => {
+  const pending = [Promise.withResolvers(), Promise.withResolvers(), Promise.withResolvers()]
+  let connections = 0
+  class TestSocket {
+    constructor(url) {
+      this.url = url
+      pending[connections++].resolve(this)
+    }
+    receive(event) {
+      this.onmessage({ data: JSON.stringify(event) })
+    }
+    close() {
+      this.onclose()
+    }
+  }
+  const originalSocket = globalThis.WebSocket
+  globalThis.WebSocket = TestSocket
+  globalThis.window = { location: { href: 'https://example.com/' } }
+  const seen = []
+  const statuses = []
+  const stop = connectMatchSocket({
+    matchId: 'demo', since: 10,
+    onBall: ball => seen.push(ball.seq), onStatus: status => statuses.push(status)
+  })
+  t.after(() => {
+    stop()
+    globalThis.WebSocket = originalSocket
+    delete globalThis.window
+  })
+  const ball = seq => ({ type: 'ball', matchId: 'demo', seq })
+
+  const first = await pending[0].promise
+  assert.equal(first.url.href, 'wss://example.com/ws?matchId=demo&since=10')
+  first.receive({ type: 'ready' })
+  first.receive(ball(11))
+  first.close()
+
+  const second = await pending[1].promise
+  assert.equal(second.url.searchParams.get('since'), '11')
+  second.receive(ball(11))
+  second.receive(ball(12))
+  second.receive(ball(14))
+
+  const third = await pending[2].promise
+  assert.equal(third.url.searchParams.get('since'), '12')
+  third.receive(ball(13))
+  third.receive(ball(14))
+  third.receive({ type: 'ready' })
+  assert.deepEqual(seen, [11, 12, 13, 14])
+  assert.deepEqual(statuses, ['connected', 'unavailable', 'unavailable', 'connected'])
+})

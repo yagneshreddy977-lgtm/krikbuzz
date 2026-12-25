@@ -1,18 +1,31 @@
 import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
+import WebSocket from 'ws'
 import { pool } from '../db/databasePool.js'
 import { advanceMatch, readBalls } from '../db/matchRepository.js'
+import { attachMatchWebSocket } from '../websocket/matchWebSocket.js'
 
 if (process.env.NODE_ENV === 'production') throw Error('Use a development database')
 process.env.JWT_SECRET = randomBytes(48).toString('hex')
 const { app } = await import('../app.js')
 const { signToken } = await import('../utils/jwtUtils.js')
 const server = app.listen(0, '127.0.0.1')
+const closeSockets = attachMatchWebSocket(server)
 await once(server, 'listening')
 const url = 'http://127.0.0.1:' + server.address().port + '/api/matches'
 const id = 'score-test-' + randomUUID()
 const admin = randomUUID()
+const viewers = []
+
+async function waitForViewers(check) {
+  const deadline = Date.now() + 5000
+  while (!viewers.every(check)) {
+    for (const viewer of viewers) if (viewer.error) throw viewer.error
+    if (Date.now() >= deadline) assert.fail('Timed out waiting for the 50 viewers')
+    await new Promise(resolve => setTimeout(resolve, 10))
+  }
+}
 
 try {
   await pool.query("INSERT INTO matches (id, team_a, team_b, overs) VALUES ($1, 'india', 'australia', 1)", [id])
@@ -54,6 +67,21 @@ try {
   assert.ok(matches.matches.some(match => match.id === 'demo'))
   assert.equal(matches.matches.find(match => match.id === id).result.by, 'tie')
 
+  for (let index = 0; index < 50; index++) {
+    const viewer = { ready: false, deliveries: [] }
+    const socket = new WebSocket(`ws://127.0.0.1:${server.address().port}/ws?matchId=${id}&since=14`)
+    socket.on('error', error => { viewer.error = error })
+    socket.on('message', data => {
+      const event = JSON.parse(data)
+      if (event.type === 'ready') viewer.ready = true
+      if (event.type === 'ball') {
+        viewer.deliveries.push({ seq: event.seq, delay: Date.now() - Date.parse(event.createdAt) })
+      }
+    })
+    viewers.push(viewer)
+  }
+  await waitForViewers(viewer => viewer.ready)
+
   const adminResponse = await fetch(url + '/' + id + '/simulate', {
     method: 'POST', headers: { Authorization: 'Bearer ' + signToken(admin) }
   })
@@ -67,8 +95,17 @@ try {
   assert.deepEqual(replay.balls.at(-1), ball)
   assert.equal((await fetch(url + '/' + id + '/balls?since=-1')).status, 400)
   assert.equal((await fetch(url + '/missing-match/balls')).status, 404)
+  const activeBowlerDot = match => ({ bowlerId: match.innings.at(-1).overBowlerId })
+  await advanceMatch(id, { outcome: activeBowlerDot })
+  await advanceMatch(id, { outcome: activeBowlerDot })
+  await waitForViewers(viewer => viewer.deliveries.length >= 3)
+  for (const viewer of viewers) assert.deepEqual(viewer.deliveries.map(delivery => delivery.seq), [15, 16, 17])
+  const slowest = Math.max(...viewers.flatMap(viewer => viewer.deliveries.map(delivery => delivery.delay)))
+  assert.ok(slowest < 1000, `Slowest delivery took ${slowest} ms`)
+  console.log(`50 WebSocket viewers received 3 saved balls each. Slowest receipt was ${slowest} ms.`)
   console.log('Demo storage, illegal balls, concurrent writes, cursor replay, admin delivery and cycle rollover passed')
 } finally {
+  closeSockets()
   server.close()
   await pool.query('DELETE FROM balls WHERE match_id = $1', [id])
   await pool.query('DELETE FROM innings WHERE match_id = $1', [id])
