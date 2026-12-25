@@ -79,7 +79,7 @@ export function DeliveryOverview({ balls, session, match }) {
       <section className="surface prediction-callout">
         <h2>Call the next over</h2>
         <p>Pick the runs range before the first ball and earn points on the leaderboard.</p>
-        <a className="primary-action" href="#predictions">{session ? 'Make a prediction' : 'View predictions'} <span aria-hidden="true">↗</span></a>
+        <a className="primary-action" href={'#match/' + (match?.id ?? 'demo') + '/predictions'}>{session ? 'Make a prediction' : 'View predictions'} <span aria-hidden="true">↗</span></a>
       </section>
     </aside>
   </div>

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { fanRequest } from '../api/fanApi.js'
+import { initials } from './CricketDirectory.jsx'
 import '../styles/fanFeatures.css'
 
 const choices = [
@@ -19,6 +20,7 @@ function PredictionPanel({ match, session }) {
   const [refresh, setRefresh] = useState(0)
   const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState(null)
+  const [period, setPeriod] = useState('all')
   const token = session?.token
   const { id, lastSeq } = match
 
@@ -27,17 +29,17 @@ function PredictionPanel({ match, session }) {
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(6000)])
     Promise.all([
       fanRequest(id, 'predictions', { signal }),
-      fanRequest(id, 'leaderboard', { signal }),
+      fanRequest(id, 'leaderboard?period=' + period, { signal }),
       token ? fanRequest(id, 'predictions/mine', { signal, token }) : { predictions: [] }
     ]).then(([status, leaders, mine]) => {
       if (controller.signal.aborted) return
-      setData({ ...status, ...leaders, ...mine })
+      setData({ ...status, ...leaders, ...mine, period })
       setLoadError(false)
     }).catch(() => {
       if (!controller.signal.aborted) setLoadError(true)
     })
     return () => controller.abort()
-  }, [id, lastSeq, token, refresh])
+  }, [id, lastSeq, token, refresh, period])
 
   const upcoming = data?.window
   const key = upcoming && [upcoming.cycle, upcoming.innings, upcoming.over].join(':')
@@ -89,7 +91,7 @@ function PredictionPanel({ match, session }) {
             {busy ? 'Saving…' : 'Confirm prediction'}
           </button>}
         </form>}
-        {!session && <a href="#account/predictions" className="primary-action prediction-submit">Sign in to predict <span aria-hidden="true">↗</span></a>}
+        {!session && <a href={'#account/' + id + '/predictions'} className="primary-action prediction-submit">Sign in to predict <span aria-hidden="true">↗</span></a>}
         {entry && <p className="prediction-saved" role="status">Prediction saved · {entry.bucket} runs</p>}
         {latest && <p>{latest.voided ? 'Your last prediction was voided because the over did not start.' :
           `Your last result earned ${latest.points} points. The over had ${latest.settledRuns} runs.`}</p>}
@@ -97,11 +99,20 @@ function PredictionPanel({ match, session }) {
     </section>
     <section className="fan-panel" aria-label="Prediction rankings">
       <div className="fan-panel-body">
-        <h3>Match leaderboard</h3>
+        <div className="directory-section-title">
+          <h3>Match leaderboard</h3>
+          <div className="segment-control" aria-label="Leaderboard period">
+            <button type="button" aria-pressed={period === 'recent'} onClick={() => setPeriod('recent')}>Last 30 days</button>
+            <button type="button" aria-pressed={period === 'all'} onClick={() => setPeriod('all')}>All time</button>
+          </div>
+        </div>
         <p>Earn 10 points for the correct range and 3 for an adjacent range.</p>
-        {data?.leaderboard.length > 0 ? <ol className="fan-leaderboard">
-          {data.leaderboard.map(fan => <li key={fan.userId}>
-            <span>{fan.name}{fan.userId === session?.user.id && ' · You'}</span><strong>{fan.points} pts</strong>
+        {data?.period !== period && data ? <p role="status">Loading this period…</p> :
+          data?.leaderboard.length > 0 ? <ol className="fan-leaderboard">
+          {data.leaderboard.map((fan, index) => <li key={fan.userId}>
+            <span className="rank-pill"><span>{index + 1}</span><span className="avatar" aria-hidden="true">{initials(fan.name)}</span></span>
+            <span><strong>{fan.name}{fan.userId === session?.user.id && ' · You'}</strong><small>{fan.correct} correct · {fan.scored} scored</small></span>
+            <strong className="rank-points">{fan.points} pts</strong>
           </li>)}
         </ol> : data && <p className="leaderboard-empty">Rankings appear after the first prediction is scored.</p>}
       </div>

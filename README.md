@@ -1,4 +1,4 @@
-# Krikbuzz Live
+# Cricbuzz
 
 Layer 16 of 16 · Local release verification
 
@@ -12,8 +12,10 @@ npm run db:test
 npm run dev
 ```
 
-Open http://localhost:5173 to watch India vs Australia. The score and recent
-deliveries update automatically. The connection checks appear below the form.
+Open http://localhost:5173 to browse live simulated matches and upcoming
+fixtures. Each match has its own scoreboard and delivery stream. Use Teams
+and Players to find simulation squads. Sign in to open a profile with your
+prediction activity. Connection checks are in the footer.
 Ctrl+C stops the web servers. Run `npm run db:stop` before reinstalling dependencies.
 After a reboot run `npm run db:start` and `npm run dev` again.
 

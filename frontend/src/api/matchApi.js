@@ -1,13 +1,13 @@
-export async function fetchDemoMatch(signal) {
+export async function fetchMatches(signal) {
   const response = await fetch('/api/matches', { signal })
   if (!response.ok) throw Error('Could not load the match')
   const { matches } = await response.json()
-  return matches.find(match => match.id === 'demo') ?? null
+  return matches
 }
 
-export async function fetchRecentBalls(lastSeq, signal) {
+export async function fetchRecentBalls(matchId, lastSeq, signal) {
   const since = Math.max(0, lastSeq - 6)
-  const response = await fetch('/api/matches/demo/balls?since=' + since, { signal })
+  const response = await fetch('/api/matches/' + encodeURIComponent(matchId) + '/balls?since=' + since, { signal })
   if (!response.ok) throw Error('Could not load recent deliveries')
   const { balls } = await response.json()
   return balls.filter(ball => ball.seq <= lastSeq).reverse()

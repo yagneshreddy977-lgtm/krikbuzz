@@ -6,9 +6,12 @@
 .panel-subheading { padding-top: .6rem; border-top: 1px solid var(--line); }
 .fan-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
 .fan-link { color: var(--lime); text-decoration: underline; width: fit-content; }
-.fan-leaderboard { margin: 0; padding-left: 1.65rem; }
-.fan-leaderboard li { padding: .5rem .25rem; border-bottom: 1px solid var(--line); }
-.fan-leaderboard strong { float: right; color: var(--lime); margin-left: 1rem; }
+.fan-leaderboard { margin: 0; padding: 0; list-style: none; }
+.fan-leaderboard li { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: .65rem; padding: .55rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.fan-leaderboard small { display: block; color: var(--muted); }
+.rank-pill { display: flex; align-items: center; gap: .35rem; padding: .2rem .25rem .2rem .45rem; border: 1px solid var(--line); border-radius: 2rem; font-weight: 750; }
+.rank-pill .avatar { width: 1.65rem; height: 1.65rem; font-size: .66rem; }
+.rank-points { color: var(--accent); white-space: nowrap; }
 .chat-form { grid-template-columns: minmax(0,1fr) auto; align-items: end; }
 .chat-messages { list-style: none; margin: 0; padding: 0; max-height: 24rem; overflow-y: auto; }
 .chat-messages li { padding: .6rem .25rem; border-bottom: 1px solid var(--line); }
@@ -28,7 +31,7 @@
 .prediction-choice { position: relative; place-content: center; justify-items: center; gap: .1rem; min-height: 78px; text-align: center; padding: .5rem .2rem; border: 1px solid var(--line); border-radius: .7rem; background: var(--canvas); }
 .prediction-choice:has(input:not(:disabled)) { cursor: pointer; }
 .prediction-choice:has(input:not(:disabled)):hover { border-color: var(--lime); }
-.prediction-choice:has(input:checked) { border-color: var(--lime); background: #25382e; }
+.prediction-choice:has(input:checked) { border-color: var(--accent); background: var(--raised); }
 .prediction-choice:has(input:focus-visible) { outline: 3px solid var(--lime); outline-offset: 2px; }
 .prediction-choice input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; margin: 0; }
 .prediction-choice strong { font-size: clamp(1rem, 3vw, 1.5rem); white-space: nowrap; }

@@ -1,7 +1,11 @@
 .match-hero {
+  color: #f4f5ff;
+  --lime: #d4c3ff;
+  --muted: #c0bed6;
+  --text: #fff;
   position: relative; border: 1px solid #304766; border-radius: 1.15rem; overflow: hidden;
   background: linear-gradient(90deg, #121e32 3%, #121e32ed 31%, #101b2db0 57%, #101a29ba 100%),
-    url('/stadium-night.jpg') center 44% / cover, #14233b;
+    var(--match-photo, url('/stadium-night.jpg')) center 44% / cover, #14233b;
 }
 .hero-content { position: relative; max-width: 49rem; padding: clamp(1.15rem, 4.1vw, 3.25rem); }
 .match-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem .8rem; color: #c5d4e9; font-size: .8rem; font-weight: 650; }
@@ -16,7 +20,7 @@
 .score-main > strong span { color: var(--lime); }
 .hero-stats, .detail-stats { display: flex; flex-wrap: wrap; gap: .5rem 1.15rem; font-variant-numeric: tabular-nums; }
 .hero-stats { padding-bottom: .2rem; }
-.hero-stats dt, .detail-stats dt { color: #c7d5e9; font-size: .78rem; }
+.hero-stats dt, .detail-stats dt { color: var(--muted); font-size: .78rem; }
 .hero-stats dd { font-weight: 750; font-size: 1.2rem; white-space: nowrap; }
 .hero-stats small { color: var(--muted); font-weight: 500; }
 .innings-meter { width: min(100%, 32rem); margin-top: 1rem; background: #ffffff35; height: 4px; border-radius: 4px; overflow: hidden; }
@@ -35,7 +39,7 @@
 .section-heading p, .overview-side p, .empty-list { color: var(--muted); font-size: .88rem; }
 .filter-list { display: flex; flex-wrap: wrap; gap: .38rem; margin: .95rem 0 .55rem; }
 .filter-list button { background: transparent; color: var(--muted); border-color: var(--line); padding: .34rem .62rem; border-radius: 2rem; font-size: .8rem; }
-.filter-list button[aria-pressed="true"], .filter-list button:hover { color: var(--lime); background: #27372e; border-color: #425e49; }
+.filter-list button[aria-pressed="true"], .filter-list button:hover { color: var(--lime); background: var(--raised); border-color: #cdbfea; }
 .timeline { margin: 0; padding: 0; list-style: none; }
 .timeline li + li { border-top: 1px solid var(--line); }
 .delivery-row {
@@ -45,10 +49,10 @@
 }
 .delivery-row[aria-pressed="true"], .delivery-row:not(:disabled):hover { background: var(--raised); }
 .ball-time, .delivery-score { color: var(--muted); white-space: nowrap; font-size: .82rem; font-variant-numeric: tabular-nums; }
-.ball-marker { display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; color: #d5e1f6; background: #28364d; font-size: .8rem; font-weight: 800; flex-shrink: 0; }
-.ball-marker[data-outcome="boundary"] { background: #354e35; color: var(--lime); }
-.ball-marker[data-outcome="wicket"] { background: #573144; color: #ffc1cd; }
-.ball-marker[data-outcome="extra"] { background: #48402a; color: #ffe0a1; }
+.ball-marker { display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; color: #4c4267; background: #eeebf5; font-size: .8rem; font-weight: 800; flex-shrink: 0; }
+.ball-marker[data-outcome="boundary"] { background: #e4d8fa; color: #4e2d95; }
+.ball-marker[data-outcome="wicket"] { background: #f9dce6; color: #941a45; }
+.ball-marker[data-outcome="extra"] { background: #f8eed7; color: #73500c; }
 .delivery-copy { min-width: 0; display: grid; gap: .12rem; overflow-wrap: anywhere; }
 .delivery-copy strong { font-size: .9rem; }
 .delivery-copy small { color: var(--muted); font-size: .78rem; }
@@ -73,10 +77,10 @@
 .over-bars button { display: grid; gap: .3rem; width: 100%; padding: .25rem .2rem; background: transparent; color: var(--muted); }
 .over-bars button:not(:disabled):hover, .over-bars button[aria-pressed="true"] { background: var(--raised); color: var(--text); }
 .over-bar-track { height: 66px; display: flex; align-items: end; justify-content: center; border-bottom: 1px solid var(--line); }
-.over-bar { width: min(72%, 1.35rem); background: #7a9b61; border-radius: .25rem .25rem 0 0; }
+.over-bar { width: min(72%, 1.35rem); background: #9f88d6; border-radius: .25rem .25rem 0 0; }
 .over-bars button[aria-pressed="true"] .over-bar { background: var(--lime); }
 .over-bar-label { font-size: .76rem; }
-.prediction-callout { background: linear-gradient(135deg,#1c2f2f,#111b2c); }
+.prediction-callout { background: linear-gradient(135deg,#f2ebfd,#fff); }
 .prediction-callout p { margin: .4rem 0 .75rem; }
 .match-content { max-width: 58rem; }
 .match-content > h2 { margin-bottom: .65rem; }

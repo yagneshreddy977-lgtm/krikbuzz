@@ -2,27 +2,34 @@ import React, { useEffect, useState } from 'react'
 import { AccountForm } from '../components/AccountForm.jsx'
 import { ConnectionStatus } from '../components/ConnectionStatus.jsx'
 import { DemoScoreboard } from '../components/DemoScoreboard.jsx'
+import { FanProfile } from '../components/FanProfile.jsx'
+import { initials, MatchDirectory, RosterDirectory } from '../components/CricketDirectory.jsx'
+import '../styles/directory.css'
 
-const matchViews = ['match', 'scorecard', 'predictions', 'chat', 'archive']
+const sections = ['matches', 'fixtures', 'teams', 'players']
+const panes = ['scorecard', 'predictions', 'chat', 'archive']
+const validId = value => /^[a-z0-9-]{1,80}$/.test(value ?? '')
 
-function currentView() {
-  const [route] = window.location.hash.slice(1).split('/')
-  return route === 'account' || matchViews.includes(route) ? route : 'match'
-}
-
-function accountDestination() {
-  const [route, from] = window.location.hash.slice(1).split('/')
-  return route === 'account' && ['predictions', 'chat'].includes(from) ? from : 'match'
+function readRoute() {
+  const [page, item, pane] = window.location.hash.slice(1).split('/')
+  if (sections.includes(page)) return { page, item: validId(item) ? item : undefined }
+  if (page === 'match') return { page, matchId: validId(item) ? item : 'demo', pane: panes.includes(pane) ? pane : 'match' }
+  if (panes.includes(page)) return { page: 'match', matchId: 'demo', pane: page }
+  if (page === 'account') {
+    if (['predictions', 'chat'].includes(item)) return { page, destination: '#match/demo/' + item }
+    const destination = validId(item) && ['predictions', 'chat'].includes(pane) ? '#match/' + item + '/' + pane : null
+    return { page, destination }
+  }
+  return { page: 'matches' }
 }
 
 export function MatchCentrePage() {
-  const [view, setView] = useState(currentView)
-  const [returnTo, setReturnTo] = useState(accountDestination)
+  const [route, setRoute] = useState(readRoute)
   const [session, setSession] = useState(null)
   useEffect(() => {
     function navigate() {
-      setView(currentView())
-      setReturnTo(accountDestination())
+      setRoute(readRoute())
+      window.scrollTo(0, 0)
     }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
@@ -30,43 +37,44 @@ export function MatchCentrePage() {
 
   function changeSession(next) {
     setSession(next)
-    const destination = accountDestination()
-    if (next && destination !== 'match') window.location.replace('#' + destination)
+    if (next && route.destination) window.location.replace(route.destination)
   }
 
+  const { page, item } = route
   return <>
     <a className="skip-link" href="#main-content" onClick={event => {
       event.preventDefault()
       document.getElementById('main-content').focus()
     }}>Skip to content</a>
     <header className="site-header">
-      <a className="brand" href="#match" aria-label="Krikbuzz Live match centre">
-        <span className="brand-mark" aria-hidden="true">K</span>
-        <span>Krikbuzz <em>Live</em></span>
+      <a className="brand" href="#matches" aria-label="Cricbuzz home">
+        <span className="brand-mark" aria-hidden="true">C</span>
+        <span>Cricbuzz</span>
       </a>
       <nav aria-label="Main navigation">
-        <a href="#match" aria-current={view !== 'account' && view !== 'archive' ? 'page' : undefined}>Match centre</a>
-        <a href="#archive" aria-current={view === 'archive' ? 'page' : undefined}>Results</a>
+        {sections.map(section => <a key={section} href={'#' + section}
+          aria-current={page === section || (page === 'match' && section === 'matches') ? 'page' : undefined}>
+          {section[0].toUpperCase() + section.slice(1)}
+        </a>)}
       </nav>
-      <a className="account-nav" href="#account" aria-current={view === 'account' ? 'page' : undefined}>
-        {session ? 'Account' : 'Sign in'} <span aria-hidden="true">↗</span>
+      <a className="account-nav" href="#account" aria-current={page === 'account' ? 'page' : undefined}>
+        {session && <span className="avatar avatar-small" aria-hidden="true">{initials(session.user.name)}</span>}
+        {session ? 'Profile' : 'Sign in'}
       </a>
     </header>
     <main id="main-content" tabIndex={-1}>
-      {/* Keep the socket and signed-in session active as fans switch views. */}
-      <div hidden={view === 'account'}><DemoScoreboard session={session} view={view} /></div>
-      <div hidden={view !== 'account'} className="account-layout">
-        <div className="account-intro">
-          <p className="eyebrow">Fan account</p>
-          <h1>Get closer<br />to the game.</h1>
-          <p>Sign in to predict the next over, climb the leaderboard, and join match chat.</p>
-          <a href={'#' + returnTo} className="text-link">{returnTo === 'predictions' ?
-            '← Back to predictions' : returnTo === 'chat' ? '← Back to fan chat' : '← Back to the live match'}</a>
-        </div>
-        <div className="account-card"><AccountForm session={session} onSessionChange={changeSession} /></div>
-      </div>
+      {(page === 'matches' || page === 'fixtures') && <MatchDirectory fixturesOnly={page === 'fixtures'} />}
+      {(page === 'teams' || page === 'players') && <RosterDirectory key={page} view={page} selected={item} />}
+      {page === 'match' && <DemoScoreboard key={route.matchId} matchId={route.matchId} session={session} view={route.pane} />}
+      {page === 'account' && (session ?
+        <FanProfile key={session.user.id} session={session} onSignOut={() => setSession(null)} /> :
+        <section className="auth-sheet" aria-label="Fan account">
+          <div className="auth-intro"><a className="back-to-matches" href={route.destination ?? '#matches'}>← Go back</a>
+            <h1>Fan account</h1><p>Sign in to predict overs and join the conversation.</p></div>
+          <div className="account-card"><AccountForm session={session} onSessionChange={changeSession} /></div>
+        </section>)}
       <footer className="site-footer">
-        <span>Krikbuzz Live · Cricket simulator</span>
+        <span>Cricbuzz · Cricket simulation</span>
         <details className="connection-details">
           <summary>Connection status</summary>
           <ConnectionStatus />
