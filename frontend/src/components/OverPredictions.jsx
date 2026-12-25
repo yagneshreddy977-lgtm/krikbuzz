@@ -3,11 +3,9 @@ import { fanRequest } from '../api/fanApi.js'
 import '../styles/fanFeatures.css'
 
 export function OverPredictions({ match, session }) {
-  const [open, setOpen] = useState(false)
-  return <details className="fan-panel" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>Over predictions and leaderboard</summary>
-    {open && <PredictionPanel match={match} session={session} key={session?.user.id ?? 'guest'} />}
-  </details>
+  return <section className="fan-panel" aria-label="Over predictions and leaderboard">
+    <PredictionPanel match={match} session={session} key={session?.user.id ?? 'guest'} />
+  </section>
 }
 
 function PredictionPanel({ match, session }) {
@@ -62,7 +60,7 @@ function PredictionPanel({ match, session }) {
       </div>}
       {latest && <p>{latest.voided ? 'Your latest completed pick was voided because the over did not start.' :
         `Your latest result earned ${latest.points} points. The over had ${latest.settledRuns} runs.`}</p>}
-      <h3>Match leaderboard</h3>
+      <h3 className="panel-subheading">Match leaderboard</h3>
       {data.leaderboard.length ? <ol className="fan-leaderboard">
         {data.leaderboard.map(fan => <li key={fan.userId}><span>{fan.name}</span><strong>{fan.points} pts</strong></li>)}
       </ol> : <p>Rankings appear after the first prediction is scored.</p>}

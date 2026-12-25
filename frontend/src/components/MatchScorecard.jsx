@@ -3,11 +3,9 @@ import { fetchScorecard } from '../api/matchApi.js'
 import '../styles/scorecard.css'
 
 export function MatchScorecard({ match }) {
-  const [open, setOpen] = useState(false)
-  return <details className="match-scorecard" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>Full scorecard</summary>
-    {open && <ScorecardBody key={match.cycle} match={match} />}
-  </details>
+  return <section className="match-scorecard" aria-label="Batting and bowling figures">
+    <ScorecardBody key={match.cycle} match={match} />
+  </section>
 }
 
 function ScorecardBody({ match }) {

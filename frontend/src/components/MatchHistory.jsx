@@ -2,11 +2,9 @@ import React, { useEffect, useState } from 'react'
 import { fanRequest } from '../api/fanApi.js'
 
 export function MatchHistory({ match }) {
-  const [open, setOpen] = useState(false)
-  return <details className="fan-panel" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>Completed demo matches</summary>
-    {open && <HistoryPanel match={match} />}
-  </details>
+  return <section className="fan-panel" aria-label="Completed demo matches">
+    <HistoryPanel match={match} />
+  </section>
 }
 
 function HistoryPanel({ match }) {

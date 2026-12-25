@@ -3,11 +3,9 @@ import { fanRequest } from '../api/fanApi.js'
 import { ChatModeration } from './ChatModeration.jsx'
 
 export function MatchChat({ matchId, session }) {
-  const [open, setOpen] = useState(false)
-  return <details className="fan-panel" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>Match chat</summary>
-    {open && <ChatPanel matchId={matchId} session={session} key={session?.user.id ?? 'guest'} />}
-  </details>
+  return <section className="fan-panel" aria-label="Match chat">
+    <ChatPanel matchId={matchId} session={session} key={session?.user.id ?? 'guest'} />
+  </section>
 }
 
 function ChatPanel({ matchId, session }) {

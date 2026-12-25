@@ -5,20 +5,10 @@ import { MatchScorecard } from './MatchScorecard.jsx'
 import { OverPredictions } from './OverPredictions.jsx'
 import { MatchChat } from './MatchChat.jsx'
 import { MatchHistory } from './MatchHistory.jsx'
+import { DeliveryOverview } from './DeliveryOverview.jsx'
 import '../styles/scoreboard.css'
 
-function describeBall(ball) {
-  if (ball.isWicket) return 'Wicket'
-  if (ball.extraType === 'wide') return 'Wide'
-  if (ball.extraType === 'no_ball') return 'No-ball'
-  if (ball.boundary === 4) return 'Four'
-  if (ball.boundary === 6) return 'Six'
-  const runs = ball.runs + ball.extras
-  if (runs === 0) return 'Dot ball'
-  return runs === 1 ? '1 run' : runs + ' runs'
-}
-
-export function DemoScoreboard({ session }) {
+export function DemoScoreboard({ session, view }) {
   const [match, setMatch] = useState(null)
   const [balls, setBalls] = useState([])
   const [status, setStatus] = useState('loading')
@@ -68,44 +58,56 @@ export function DemoScoreboard({ session }) {
 
   const teamName = id => match?.teams.find(team => team.id === id)?.name
   const score = match?.score
-  return <><section className="demo-scoreboard" aria-labelledby="demo-title">
-    <header className="demo-heading">
-      <h2 id="demo-title">{match?.teams.map(team => team.name).join(' vs ') ?? 'Demo match'}</h2>
-      {score && <span className="demo-status">{status === 'unavailable' ? 'Reconnecting' :
-        status === 'loading' ? 'Connecting' : match.result ? 'Final' : 'Live demo'}</span>}
-    </header>
-    {status === 'loading' && <p role="status">Loading the demo match…</p>}
-    {status === 'unavailable' && <p role="status">
-      {score ? 'Showing the last saved score. Reconnecting…' : 'Could not load the demo. Retrying…'}
-    </p>}
-    {status === 'connected' && !score && <p role="status">Waiting for the first delivery…</p>}
-    {score && <>
-      <div className="demo-score-line">
-        <div><p>{teamName(match.battingTeamId)} batting · Innings {match.innings}</p>
-          <strong>{score.runs}/{score.wickets}</strong>
+  const state = status === 'unavailable' ? 'Reconnecting' :
+    status === 'loading' ? 'Connecting' : match?.result ? 'Final' : 'Live'
+  const pages = [
+    ['match', 'Overview'], ['scorecard', 'Scorecard'], ['predictions', 'Predictions'],
+    ['chat', 'Fan chat'], ['archive', 'Archive']
+  ]
+  const used = score && match.overs ? Math.min(100, 100 * score.legalBalls / (match.overs * 6)) : 0
+
+  return <>
+    <section className="match-hero" aria-labelledby="match-title">
+      <div className="hero-content">
+        <div className="match-meta">
+          <span className="match-status" data-state={state} role="status">{state}</span>
+          <span>Demo match{match?.overs && ' · ' + match.overs + ' overs per side'}</span>
         </div>
-        <div><p>{score.overs} / {match.overs} overs</p>
-          <p>Run rate {score.runRate?.toFixed(2) ?? '—'}</p>
-        </div>
+        <h1 id="match-title">{match?.teams.map(team => team.name).join(' vs ') ?? 'Live cricket'}</h1>
+        {score ? <>
+          <div className="hero-score">
+            <div className="score-main">
+              <span className="batting-side">{teamName(match.battingTeamId)} batting</span>
+              <strong>{score.runs}<span>/{score.wickets}</span></strong>
+            </div>
+            <dl className="hero-stats">
+              <div><dt>Overs</dt><dd>{score.overs} <small>/ {match.overs}</small></dd></div>
+              <div><dt>Run rate</dt><dd>{score.runRate?.toFixed(2) ?? '—'}</dd></div>
+              <div><dt>Innings</dt><dd>{match.innings} <small>/ 2</small></dd></div>
+            </dl>
+          </div>
+          <div className="innings-meter" role="progressbar" aria-label="Legal balls in the innings"
+            aria-valuenow={score.legalBalls} aria-valuemin={0} aria-valuemax={match.overs * 6}>
+            <span style={{ width: used + '%' }} />
+          </div>
+          {match.result ? <p className="match-context">{match.result.by === 'tie' ? 'Match tied' :
+            teamName(match.result.winnerId) + ' won by ' + match.result.margin + ' ' +
+              (match.result.margin === 1 ? match.result.by.slice(0, -1) : match.result.by)}</p>
+            : score.target !== null && <p className="match-context">Target <strong>{score.target}</strong> · Need <strong>{score.runsRequired}</strong> from {score.ballsRemaining} balls</p>}
+        </> : <p className="match-context" role="status">{status === 'connected' ? 'Waiting for the first delivery…' :
+          status === 'unavailable' ? 'The live feed is unavailable. Retrying…' : 'Loading the live match…'}</p>}
+        {score && status === 'unavailable' && <p className="match-context">Showing the last saved score.</p>}
       </div>
-      {match.result ? <p>{match.result.by === 'tie' ? 'Match tied' :
-        `${teamName(match.result.winnerId)} won by ${match.result.margin} ${match.result.by}`}</p>
-        : score.target !== null && <p>Target {score.target} · Need {score.runsRequired} from {score.ballsRemaining} balls</p>}
-      {balls.length > 0 && <div className="demo-deliveries">
-        <h3>Recent deliveries</h3>
-        <ul>
-          {balls.map(ball => <li key={ball.seq} data-outcome={ball.isWicket ? 'wicket' : ball.boundary ? 'boundary' : 'ordinary'}>
-            <span title={`Delivery #${ball.seq}`}>{ball.over - 1}.{ball.ball}</span>
-            <span>{ball.bowler} to {ball.batter}</span>
-            <strong>{ball.commentary ?? describeBall(ball)}</strong>
-          </li>)}
-        </ul>
-      </div>}
-    </>}
-  </section>
-  {match && <MatchScorecard match={match} />}
-  {match && <OverPredictions match={match} session={session} />}
-  {match && <MatchChat matchId={match.id} session={session} />}
-  {match && <MatchHistory match={match} />}
+    </section>
+    <nav className="match-tabs" aria-label="Match sections">
+      {pages.map(([key, label]) => <a href={'#' + key} key={key}
+        aria-current={view === key ? 'page' : undefined}>{label}</a>)}
+    </nav>
+    {view === 'match' && <DeliveryOverview balls={balls} session={session} />}
+    {view !== 'match' && !match && <section className="surface quick-detail"><p>Waiting for match data.</p></section>}
+    {match && view === 'scorecard' && <section className="match-content"><h2>Full scorecard</h2><MatchScorecard match={match} /></section>}
+    {match && view === 'predictions' && <section className="match-content"><h2>Over predictions</h2><OverPredictions match={match} session={session} /></section>}
+    {match && view === 'chat' && <section className="match-content"><h2>Fan chat</h2><MatchChat matchId={match.id} session={session} /></section>}
+    {match && view === 'archive' && <section className="match-content"><h2>Completed demo matches</h2><MatchHistory match={match} /></section>}
   </>
 }
