@@ -5,9 +5,12 @@ export function startDemoSimulator() {
     if (busy) return
     busy = true
     try {
-      const { advanceMatch } = await import('../../db/matchRepository.js')
+      const { advanceMatch, listSimulatedMatchIds } = await import('../../db/matchRepository.js')
       // Keep a margin below the three-second delivery interval.
-      await advanceMatch('demo', { minimumDelay: 2200 })
+      const matches = await listSimulatedMatchIds()
+      const results = await Promise.allSettled(matches.map(id => advanceMatch(id, { minimumDelay: 2200 })))
+      const failed = results.find(result => result.status === 'rejected')
+      if (failed) throw failed.reason
       lastError = undefined
     } catch (error) {
       const code = error.code || error.name

@@ -31,3 +31,17 @@ export async function login(req, res) {
 export function getCurrentUser(req, res) {
   res.json({ user: req.user })
 }
+
+export async function getMyActivity(req, res) {
+  const { pool } = await import('../db/databasePool.js')
+  const { rows: [activity] } = await pool.query(`SELECT count(*)::int AS picks,
+    count(*) FILTER (WHERE points = 10)::int AS correct, COALESCE(sum(points), 0)::int AS points
+    FROM predictions WHERE user_id = $1`, [req.user.id])
+  const { rows: recent } = await pool.query(`SELECT predictions.match_id AS "matchId", a.name AS "teamA", b.name AS "teamB",
+    predictions.innings, predictions.over_number AS over, predictions.bucket, predictions.points,
+    predictions.voided_at IS NOT NULL AS voided
+    FROM predictions JOIN matches ON matches.id = predictions.match_id
+    JOIN teams a ON a.id = matches.team_a JOIN teams b ON b.id = matches.team_b
+    WHERE predictions.user_id=$1 ORDER BY predictions.created_at DESC LIMIT 12`, [req.user.id])
+  res.json({ activity, recent })
+}

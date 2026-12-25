@@ -31,13 +31,23 @@ export async function listMatches() {
     const innings = state?.match.innings.at(-1)
     return {
       id: row.id, overs: row.overs, lastSeq: Number(row.last_seq),
+      scheduledAt: row.scheduled_at, simulated: row.simulation_enabled,
       teams: [{ id: row.team_a, name: row.name_a }, { id: row.team_b, name: row.name_b }],
       cycle: state?.cycle ?? null, innings: innings?.number ?? null,
       battingTeamId: innings?.battingTeamId ?? null,
       score: innings ? getInningsScore(innings, state.match.ballLimit) : null,
+      inningsScores: state?.match.innings.map(item => ({
+        teamId: item.battingTeamId, ...getInningsScore(item, state.match.ballLimit)
+      })) ?? [],
       result: state?.match.result ?? null, lastDeliveryAt: row.last_delivery_at
     }
   })
+}
+
+export async function listSimulatedMatchIds() {
+  const { rows } = await pool.query(`SELECT id FROM matches WHERE simulation_enabled
+    AND (scheduled_at IS NULL OR scheduled_at <= clock_timestamp())`)
+  return rows.map(row => row.id)
 }
 
 export async function readBalls(matchId, since) {

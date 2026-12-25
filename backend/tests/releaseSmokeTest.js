@@ -69,6 +69,9 @@ try {
   assert.deepEqual(await (await get('/api/ready')).json(), { status: 'ok' })
 
   const { matches } = await (await get('/api/matches')).json()
+  assert.ok(matches.filter(match => match.simulated).length >= 5)
+  const { teams } = await (await get('/api/directory')).json()
+  assert.ok(teams.some(team => team.id === 'england' && team.players.length === 11))
   const demo = matches.find(match => match.id === 'demo')
   assert.ok(demo)
   for (const path of ['scorecard', 'overs', 'history', 'predictions', 'leaderboard', 'chat']) {

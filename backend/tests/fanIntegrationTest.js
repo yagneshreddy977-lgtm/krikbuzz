@@ -48,6 +48,16 @@ try {
   assert.deepEqual(leaderboard.map(({ name, points, correct }) => [name, points, correct]), [
     ['Fan 0', 10, 1], ['Fan 1', 3, 0]
   ])
+  await pool.query("UPDATE predictions SET created_at = now() - interval '45 days' WHERE match_id=$1 AND user_id=$2", [id, users[1]])
+  const { leaderboard: recentLeaderboard } = await request('leaderboard?period=recent').then(response => response.json())
+  assert.deepEqual(recentLeaderboard.map(({ name }) => name), ['Fan 0'])
+  const activityResponse = await fetch('http://127.0.0.1:' + server.address().port + '/api/auth/me/activity', {
+    headers: { Authorization: 'Bearer ' + signToken(users[0]) }
+  })
+  assert.equal(activityResponse.status, 200)
+  const profile = await activityResponse.json()
+  assert.deepEqual(profile.activity, { picks: 1, correct: 1, points: 10 })
+  assert.equal(profile.recent[0].matchId, id)
   const { predictions } = await request('predictions/mine', { user: users[0] }).then(response => response.json())
   assert.deepEqual(predictions, [{ ...window, bucket: '6-10', points: 10, settledRuns: 7, voided: false }])
   console.log('Prediction sign-in, duplicate submissions, wide-ball lock, extras and leaderboard passed')

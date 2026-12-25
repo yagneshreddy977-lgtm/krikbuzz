@@ -7,7 +7,7 @@ export async function readPredictionWindow(matchId) {
   return match ? { window: predictionWindow(match.scoring_state) } : null
 }
 
-export async function readLeaderboard(matchId) {
+export async function readLeaderboard(matchId, recentOnly = false) {
   const { rows: [match] } = await pool.query(`SELECT matches.id, COALESCE((
     SELECT jsonb_agg(entry ORDER BY entry.points DESC, entry.correct DESC, entry.name, entry."userId")
     FROM (
@@ -15,10 +15,11 @@ export async function readLeaderboard(matchId) {
         count(*) FILTER (WHERE predictions.points = 10) AS correct, count(*) AS scored
       FROM predictions JOIN users ON users.id = predictions.user_id
       WHERE predictions.match_id = matches.id AND predictions.points IS NOT NULL
+        AND (NOT $2 OR predictions.created_at >= now() - interval '30 days')
       GROUP BY users.id
       ORDER BY points DESC, correct DESC, users.name, users.id LIMIT 20
     ) AS entry
-  ), '[]'::jsonb) AS leaderboard FROM matches WHERE matches.id = $1`, [matchId])
+  ), '[]'::jsonb) AS leaderboard FROM matches WHERE matches.id = $1`, [matchId, recentOnly])
   return match?.leaderboard ?? null
 }
 

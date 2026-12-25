@@ -9,7 +9,7 @@ export async function getPredictionWindow(req, res) {
 
 export async function getLeaderboard(req, res) {
   const { readLeaderboard } = await import('../db/predictionRepository.js')
-  const leaderboard = await readLeaderboard(req.params.id)
+  const leaderboard = await readLeaderboard(req.params.id, req.query.period === 'recent')
   if (!leaderboard) return res.status(404).json({ error: 'Match not found.' })
   res.json({ leaderboard })
 }
