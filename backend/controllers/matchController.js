@@ -30,3 +30,17 @@ export async function getMatchHistory(req, res) {
   if (!history) return res.status(404).json({ error: 'Match not found.' })
   res.json({ history })
 }
+
+export async function getCycleDeliveries(req, res) {
+  const cycle = Number(req.params.cycle)
+  const rawBefore = req.query.before
+  const before = rawBefore === undefined ? null : Number(rawBefore)
+  if (!/^\d+$/.test(req.params.cycle) || !Number.isInteger(cycle) || cycle < 1 || cycle > 2147483647
+    || (before !== null && (typeof rawBefore !== 'string' || !/^\d+$/.test(rawBefore) || !Number.isSafeInteger(before) || before < 1))) {
+    return res.status(400).json({ error: 'Choose a valid match cycle and delivery cursor.' })
+  }
+  const { readCycleDeliveries } = await import('../db/matchRepository.js')
+  const data = await readCycleDeliveries(req.params.id, cycle, before)
+  if (!data) return res.status(404).json({ error: 'Completed match not found.' })
+  res.json(data)
+}

@@ -41,9 +41,51 @@ function HistoryPanel({ match }) {
           `${teamName(item.teamId)} ${item.runs}/${item.wickets} (${Math.floor(item.legalBalls / 6)}.${item.legalBalls % 6} ov)`
         ).join(' · ')}</p>
         <time dateTime={game.endedAt}>{new Date(game.endedAt).toLocaleString()}</time>
+        <DeliveryArchive matchId={id} cycle={game.cycle} />
       </li>)}
     </ol>}
   </div>
+}
+
+function DeliveryArchive({ matchId, cycle }) {
+  const [balls, setBalls] = useState([])
+  const [before, setBefore] = useState(null)
+  const [opened, setOpened] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function load(cursor) {
+    setBusy(true)
+    setError('')
+    try {
+      const query = cursor === null ? '' : '?before=' + cursor
+      const page = await fanRequest(matchId, 'history/' + cycle + '/balls' + query)
+      setBalls(current => cursor === null ? page.balls : [...current, ...page.balls])
+      setBefore(page.nextBefore)
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <details className="delivery-archive" onToggle={event => {
+    if (event.currentTarget.open && !opened) {
+      setOpened(true)
+      void load(null)
+    }
+  }}>
+    <summary>Ball-by-ball</summary>
+    {busy && <p role="status">Loading deliveries…</p>}
+    {error && <p role="alert">{error}</p>}
+    <ul className="chat-messages" aria-label="Archived deliveries">
+      {balls.map(ball => <li key={ball.seq}>
+        <strong>Innings {ball.innings} · {ball.over - 1}.{ball.ball ?? '—'}</strong>
+        <p>{ball.bowler} to {ball.batter} · {ball.commentary} · {ball.scoreAfter.runs}/{ball.scoreAfter.wickets}</p>
+      </li>)}
+    </ul>
+    {!busy && (before !== null || error) && <button onClick={() => load(before)}>{error ? 'Try again' : 'Older deliveries'}</button>}
+  </details>
 }
 
 function describeResult(game, teamName) {

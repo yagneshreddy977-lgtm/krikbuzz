@@ -3,13 +3,14 @@ import { createMatch, recordDelivery } from '../services/cricket/cricketScoring.
 import { getInningsScore } from '../services/cricket/scoreInnings.js'
 import { simulateDelivery } from '../services/cricket/simulateDelivery.js'
 import { settleOverPredictions } from './predictionRepository.js'
+import { describeDelivery } from '../services/cricket/ballCommentary.js'
 
 const columns = `balls.*, batter.name AS batter_name, bowler.name AS bowler_name`
 const ballJoins = `FROM balls JOIN players batter ON batter.id = balls.batter_id
   JOIN players bowler ON bowler.id = balls.bowler_id`
 function toBall(row) {
   const { matchResult = null, ...scoreAfter } = row.score_after
-  return {
+  const ball = {
     type: 'ball', matchId: row.match_id, seq: Number(row.seq), cycle: row.cycle,
     innings: row.innings, over: row.over_number, ball: row.ball_number,
     batterId: row.batter_id, bowlerId: row.bowler_id,
@@ -19,6 +20,7 @@ function toBall(row) {
     boundary: row.boundary, commentary: row.commentary, scoreAfter, result: matchResult,
     createdAt: row.created_at
   }
+  return { ...ball, commentary: ball.commentary ?? describeDelivery(ball) }
 }
 
 export async function listMatches() {
@@ -71,6 +73,17 @@ export async function readMatchHistory(matchId) {
     ) AS completed
   ), '[]'::jsonb) AS history FROM matches WHERE matches.id = $1`, [matchId])
   return match?.history ?? null
+}
+
+export async function readCycleDeliveries(matchId, cycle, before) {
+  const exists = await pool.query('SELECT 1 FROM match_cycles WHERE match_id=$1 AND cycle=$2 AND ended_at IS NOT NULL',
+    [matchId, cycle])
+  if (!exists.rowCount) return null
+  const { rows } = await pool.query(`SELECT ${columns} ${ballJoins}
+    WHERE balls.match_id=$1 AND balls.cycle=$2 AND ($3::bigint IS NULL OR balls.seq < $3)
+    ORDER BY balls.seq DESC LIMIT 13`, [matchId, cycle, before])
+  const balls = rows.slice(0, 12).map(toBall)
+  return { balls, nextBefore: rows.length > balls.length ? balls.at(-1).seq : null }
 }
 
 export async function readScorecard(matchId) {
@@ -178,15 +191,15 @@ async function saveDelivery(client, matchId, seq, cycle, { match, ball, result }
 
   const { rows: [saved] } = await client.query(`WITH saved AS (
     INSERT INTO balls (match_id, seq, cycle, innings, over_number, ball_number, batter_id, bowler_id,
-      bat_runs, extras, extra_type, boundary, dismissal, is_wicket, score_after)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING *
+      bat_runs, extras, extra_type, boundary, dismissal, is_wicket, score_after, commentary)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *
   )
   SELECT saved.*, batter.name AS batter_name, bowler.name AS bowler_name
   FROM saved JOIN players batter ON batter.id = saved.batter_id
     JOIN players bowler ON bowler.id = saved.bowler_id`, [
     matchId, seq, cycle, ball.innings, ball.over, ball.ball, ball.batterId, ball.bowlerId,
     ball.batRuns, ball.extras, ball.extraType, ball.boundary, ball.dismissal, ball.isWicket,
-    { ...ball.scoreAfter, matchResult: result }
+    { ...ball.scoreAfter, matchResult: result }, describeDelivery({ ...ball, runs: ball.batRuns })
   ])
   if (result) {
     await client.query('UPDATE match_cycles SET ended_at = clock_timestamp() WHERE match_id = $1 AND cycle = $2', [matchId, cycle])

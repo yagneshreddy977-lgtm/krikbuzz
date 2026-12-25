@@ -86,6 +86,15 @@ try {
   assert.equal(history[0].result.by, 'tie')
   assert.deepEqual(history[0].innings.map(innings => [innings.teamId, innings.runs, innings.legalBalls]),
     [['india', 2, 6], ['australia', 2, 6]])
+  const archived = await fetch(url + '/' + id + '/history/1/balls').then(response => response.json())
+  assert.equal(archived.balls.length, 12)
+  assert.equal(archived.nextBefore, 3)
+  assert.ok(archived.balls.some(ball => ball.commentary === 'Wide'))
+  assert.ok(archived.balls.some(ball => ball.commentary === 'No-ball'))
+  const older = await fetch(url + '/' + id + '/history/1/balls?before=3').then(response => response.json())
+  assert.deepEqual(older.balls.map(ball => ball.seq), [2, 1])
+  assert.equal(older.nextBefore, null)
+  assert.equal((await fetch(url + '/' + id + '/history/1/balls?before=-1')).status, 400)
 
   for (let index = 0; index < 50; index++) {
     const viewer = { ready: false, deliveries: [] }

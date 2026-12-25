@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { getMatches, getBalls, getScorecard, getMatchHistory, simulateMatch } from '../controllers/matchController.js'
+import { getMatches, getBalls, getScorecard, getMatchHistory, getCycleDeliveries, simulateMatch } from '../controllers/matchController.js'
 import { getPredictionWindow, getLeaderboard, getFanPredictions, postPrediction } from '../controllers/predictionController.js'
 import { getChat, sendChat } from '../controllers/chatController.js'
 import { getChatModeration, postChatModeration } from '../controllers/moderationController.js'
@@ -14,6 +14,7 @@ matchRoutes.get('/', preventCaching, getMatches)
 matchRoutes.get('/:id/balls', preventCaching, validateBallCursor, getBalls)
 matchRoutes.get('/:id/scorecard', preventCaching, getScorecard)
 matchRoutes.get('/:id/history', preventCaching, getMatchHistory)
+matchRoutes.get('/:id/history/:cycle/balls', preventCaching, getCycleDeliveries)
 matchRoutes.get('/:id/predictions', preventCaching, getPredictionWindow)
 matchRoutes.get('/:id/predictions/mine', preventCaching, requireUser, getFanPredictions)
 matchRoutes.post('/:id/predictions', preventCaching, requireUser, postPrediction)
