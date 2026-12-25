@@ -16,3 +16,10 @@ export async function simulateMatch(req, res) {
   if (!ball) return res.status(404).json({ error: 'Match not found.' })
   res.json({ ball })
 }
+
+export async function getScorecard(req, res) {
+  const { readScorecard } = await import('../db/matchRepository.js')
+  const scorecard = await readScorecard(req.params.id)
+  if (!scorecard) return res.status(404).json({ error: 'Match not found.' })
+  res.json(scorecard)
+}

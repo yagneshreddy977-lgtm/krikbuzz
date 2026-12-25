@@ -55,6 +55,35 @@ export async function getMatchSequence(matchId) {
   return match ? Number(match.last_seq) : null
 }
 
+export async function readScorecard(matchId) {
+  const { rows: [row] } = await pool.query(`SELECT last_seq, scoring_state,
+    (SELECT jsonb_object_agg(players.id, players.name) FROM players
+      WHERE players.team_id IN (matches.team_a, matches.team_b)) AS names
+    FROM matches WHERE id = $1`, [matchId])
+  if (!row) return null
+  const state = row.scoring_state
+  return {
+    cycle: state?.cycle ?? null,
+    lastSeq: Number(row.last_seq),
+    innings: state?.match.innings.map(innings => {
+      const battingTeam = state.match.teams.find(team => team.id === innings.battingTeamId)
+      return {
+        number: innings.number,
+        teamId: innings.battingTeamId,
+        score: getInningsScore(innings, state.match.ballLimit),
+        extras: innings.extras,
+        batting: battingTeam.playerIds.map(id => ({
+          id, name: row.names?.[id] ?? 'Unknown player', ...innings.batting[id],
+          didBat: !innings.waitingBatters.includes(id)
+        })),
+        bowling: Object.entries(innings.bowling)
+          .filter(([, player]) => player.legalBalls || player.runs || player.wickets)
+          .map(([id, player]) => ({ id, name: row.names?.[id] ?? 'Unknown player', ...player }))
+      }
+    }) ?? []
+  }
+}
+
 export async function readBallBatch(matchId, since, through) {
   const { rows } = await pool.query(`SELECT ${columns} ${ballJoins}
     WHERE balls.match_id = $1 AND balls.seq > $2 AND balls.seq <= $3

@@ -62,6 +62,18 @@ try {
   ])
   const savedInnings = await pool.query('SELECT runs, legal_balls FROM innings WHERE match_id=$1 AND innings=1', [id])
   assert.deepEqual(savedInnings.rows, [{ runs: 2, legal_balls: 6 }])
+  const scorecardResponse = await fetch(url + '/' + id + '/scorecard')
+  assert.equal(scorecardResponse.status, 200)
+  const scorecard = await scorecardResponse.json()
+  assert.equal(scorecard.lastSeq, 14)
+  assert.equal(scorecard.innings.length, 2)
+  const [firstCard, secondCard] = scorecard.innings
+  assert.deepEqual(firstCard.extras, { wide: 1, no_ball: 1, bye: 0, leg_bye: 0 })
+  assert.equal(firstCard.batting[0].ballsFaced, 7)
+  assert.equal(firstCard.batting[2].didBat, false)
+  assert.deepEqual(firstCard.bowling.map(({ legalBalls, runs }) => ({ legalBalls, runs })), [{ legalBalls: 6, runs: 2 }])
+  assert.equal(secondCard.batting[0].runs, 2)
+  assert.equal((await fetch(url + '/missing-match/scorecard')).status, 404)
 
   const matches = await fetch(url).then(response => response.json())
   assert.ok(matches.matches.some(match => match.id === 'demo'))
