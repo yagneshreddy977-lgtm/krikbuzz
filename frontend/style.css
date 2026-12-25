@@ -1,0 +1,32 @@
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at top, #15433c, #061918 70%);
+  color: white;
+  font-family: system-ui, sans-serif;
+}
+main { width: min(88vw, 32rem); }
+small { letter-spacing: .16em; color: #a5cec3; }
+h1 { font-size: clamp(2rem, 10vw, 4.6rem); letter-spacing: -.06em; margin: .2em 0 .6em; }
+em { color: #c0fa72; }
+section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  border-top: 1px solid #35605a;
+  padding-top: 1.4rem;
+}
+button {
+  background: #c0fa72;
+  color: #062621;
+  font: inherit;
+  font-weight: 600;
+  padding: .8rem 1rem;
+  border: none;
+  border-radius: 2rem;
+  cursor: pointer;
+}
