@@ -1,25 +1,7 @@
-import { Router } from 'express'
-import { rateLimit } from 'express-rate-limit'
-import { validate } from './authValidation.js'
-import { hashPassword, matchesPassword } from './passwordUtils.js'
-import { signToken } from './jwtUtils.js'
+import { hashPassword, matchesPassword } from '../utils/passwordUtils.js'
+import { signToken } from '../utils/jwtUtils.js'
 
-export const auth = Router()
-const limit = rateLimit({
-  windowMs: 60_000,
-  limit: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skipSuccessfulRequests: true,
-  message: { error: 'Too many attempts. Try again in a minute.' }
-})
-
-auth.use((_req, res, next) => {
-  res.set('Cache-Control', 'no-store')
-  next()
-})
-
-auth.post('/signup', limit, validate(true), async (req, res) => {
+export async function signup(req, res) {
   const { pool } = await import('../db/databasePool.js')
   const { email, name, password } = req.credentials
   const hash = await hashPassword(password)
@@ -31,9 +13,9 @@ auth.post('/signup', limit, validate(true), async (req, res) => {
   )
   if (!user) return res.status(409).json({ error: 'Email already registered.' })
   res.status(201).json({ token: signToken(user.id), user })
-})
+}
 
-auth.post('/login', limit, validate(false), async (req, res) => {
+export async function login(req, res) {
   const { pool } = await import('../db/databasePool.js')
   const { email, password } = req.credentials
   const { rows: [account] } = await pool.query(
@@ -44,4 +26,8 @@ auth.post('/login', limit, validate(false), async (req, res) => {
   }
   const { id, name, role } = account
   res.json({ token: signToken(id), user: { id, email: account.email, name, role } })
-})
+}
+
+export function getCurrentUser(req, res) {
+  res.json({ user: req.user })
+}

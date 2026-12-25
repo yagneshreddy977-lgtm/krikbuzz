@@ -1,4 +1,4 @@
-import { verifyToken } from './jwtUtils.js'
+import { verifyToken } from '../utils/jwtUtils.js'
 
 export async function requireUser(req, res, next) {
   const token = req.get('Authorization')?.match(/^Bearer +([^\s]+)$/i)?.[1]

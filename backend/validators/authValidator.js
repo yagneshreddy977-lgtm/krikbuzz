@@ -1,6 +1,6 @@
 import validator from 'validator'
 
-export function validate(signup) {
+function validateCredentials({ requireName }) {
   return (req, res, next) => {
     const { email, password, name } = req.body ?? {}
     const address = typeof email === 'string' ? email.trim().toLowerCase() : ''
@@ -12,10 +12,13 @@ export function validate(signup) {
       return res.status(400).json({ error: 'Use at least 8 characters and at most 72 bytes for your password.' })
     }
     const displayName = typeof name === 'string' ? name.trim() : ''
-    if (signup && (!displayName || displayName.length > 80 || /[\x00-\x1f\x7f]/.test(displayName))) {
+    if (requireName && (!displayName || displayName.length > 80 || /[\x00-\x1f\x7f]/.test(displayName))) {
       return res.status(400).json({ error: 'Enter a name with 1 to 80 characters.' })
     }
     req.credentials = { email: address, password, name: displayName }
     next()
   }
 }
+
+export const validateSignup = validateCredentials({ requireName: true })
+export const validateLogin = validateCredentials({ requireName: false })

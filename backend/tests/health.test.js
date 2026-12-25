@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { randomBytes } from 'node:crypto'
 
 process.env.JWT_SECRET = randomBytes(48).toString('hex')
-const { app } = await import('./app.js')
+const { app } = await import('../app.js')
 
 test('GET /api/health returns the required JSON', async t => {
   const server = app.listen(0, '127.0.0.1')

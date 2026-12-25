@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import assert from 'node:assert/strict'
-import { pool } from './databasePool.js'
+import { pool } from '../db/databasePool.js'
 
 const db = await pool.connect()
 const id = randomUUID()

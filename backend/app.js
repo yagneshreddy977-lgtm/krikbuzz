@@ -1,12 +1,11 @@
 import express from 'express'
-import { auth } from './auth/authRoutes.js'
-import { requireUser, requireAdmin } from './auth/authMiddleware.js'
+import { authRoutes } from './routes/authRoutes.js'
+import { requireUser, requireAdmin } from './middlewares/authMiddleware.js'
 
 export const app = express()
 app.disable('x-powered-by')
 app.use(express.json())
-app.use('/api/auth', auth)
-app.get('/api/auth/me', requireUser, (req, res) => res.json({ user: req.user }))
+app.use('/api/auth', authRoutes)
 app.get('/api/admin/status', requireUser, requireAdmin, (_req, res) => {
   res.set('Cache-Control', 'no-store').json({ status: 'ok' })
 })
