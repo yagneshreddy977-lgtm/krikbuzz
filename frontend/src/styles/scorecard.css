@@ -1,0 +1,21 @@
+.match-scorecard {
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--panel);
+}
+.match-scorecard summary { cursor: pointer; padding: 1rem; font-weight: 700; border-radius: 1rem; }
+.scorecard-body { display: grid; gap: .85rem; padding: 0 1rem 1rem; }
+.scorecard-body p { margin: 0; color: var(--muted); }
+.innings-control { grid-template-columns: auto minmax(0, 15rem); align-items: center; justify-content: start; }
+.innings-control select {
+  min-height: 44px; min-width: 0; padding: .4rem; border: 1px solid var(--line);
+  border-radius: .4rem; background: var(--canvas); color: var(--text); font: inherit;
+}
+.scorecard-table { overflow-x: auto; min-width: 0; }
+.scorecard-table table { width: 100%; min-width: 25rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.scorecard-table caption { text-align: left; font-weight: 750; padding: .5rem 0; color: var(--lime); }
+.scorecard-table th, .scorecard-table td { text-align: right; padding: .5rem; border-bottom: 1px solid var(--line); }
+.scorecard-table th:first-child, .scorecard-table td:first-child { text-align: left; padding-left: 0; }
+.scorecard-table tbody th { font-weight: 650; }
+.scorecard-table small { display: block; color: var(--muted); font-weight: 400; }

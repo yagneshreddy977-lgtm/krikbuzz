@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-Layer 8 of 16 · Responsive match centre
+Layer 9 of 16 · Live batting and bowling scorecard
 
 Use Node.js 24 and npm. On Windows x64, run these commands from the project root.
 

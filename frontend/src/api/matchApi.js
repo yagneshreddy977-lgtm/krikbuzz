@@ -12,3 +12,9 @@ export async function fetchRecentBalls(lastSeq, signal) {
   const { balls } = await response.json()
   return balls.filter(ball => ball.seq <= lastSeq).reverse()
 }
+
+export async function fetchScorecard(matchId, signal) {
+  const response = await fetch('/api/matches/' + encodeURIComponent(matchId) + '/scorecard', { signal })
+  if (!response.ok) throw Error('Could not load the scorecard')
+  return response.json()
+}

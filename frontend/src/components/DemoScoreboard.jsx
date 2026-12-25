@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { fetchDemoMatch, fetchRecentBalls } from '../api/matchApi.js'
 import { connectMatchSocket } from '../api/matchSocket.js'
+import { MatchScorecard } from './MatchScorecard.jsx'
 import '../styles/scoreboard.css'
 
 function describeBall(ball) {
@@ -38,6 +39,7 @@ export function DemoScoreboard() {
             setMatch(current => ({
               ...current,
               lastSeq: ball.seq,
+              cycle: ball.cycle,
               battingTeamId: current.teams[ball.innings - 1].id,
               innings: ball.innings,
               score: ball.scoreAfter,
@@ -63,7 +65,7 @@ export function DemoScoreboard() {
 
   const teamName = id => match?.teams.find(team => team.id === id)?.name
   const score = match?.score
-  return <section className="demo-scoreboard" aria-labelledby="demo-title">
+  return <><section className="demo-scoreboard" aria-labelledby="demo-title">
     <header className="demo-heading">
       <h2 id="demo-title">{match?.teams.map(team => team.name).join(' vs ') ?? 'Demo match'}</h2>
       {score && <span className="demo-status">{status === 'unavailable' ? 'Reconnecting' :
@@ -98,4 +100,6 @@ export function DemoScoreboard() {
       </div>}
     </>}
   </section>
+  {match && <MatchScorecard match={match} />}
+  </>
 }
