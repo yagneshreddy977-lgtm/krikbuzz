@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-Layer 2 of 16 · PostgreSQL
+Layer 3 of 16 · Fan accounts
 
 Use Node.js 24 and npm. On Windows x64, run these commands from the project root.
 
@@ -35,6 +35,36 @@ backend/.env.example to backend/.env, edit PORT and restart both processes.
 GET /api/health returns HTTP 200 with `{"status":"ok"}`.
 
 GET /api/ready returns 200 when the main tables are accessible and 503 otherwise.
+
+## Fan accounts
+
+Use **Create account** at http://localhost:5173 to register. This preview keeps
+the token in memory. Refreshing or signing out clears it from the page.
+Tokens expire after 12 hours. Sign-out does not revoke a copied token.
+
+Windows development uses a generated key in `%LOCALAPPDATA%\Krikbuzz\jwt.key`.
+For production or other systems set JWT_SECRET to a random secret of at least
+32 bytes, shared by all API instances. Keep it outside Git. Use HTTPS in production.
+
+| Route | Behavior |
+| --- | --- |
+| POST /api/auth/signup | Send email, password and name. Returns 201 with token and user. |
+| POST /api/auth/login | Send email and password. Returns 200 with token and user. |
+| GET /api/auth/me | Returns the current user. |
+| GET /api/admin/status | Checks admin access. |
+| POST /api/matches/:id/simulate | Checks admin access. Returns 501 for admins until Layer 5. |
+
+For protected routes send `Authorization: Bearer <token>`. Missing or invalid
+tokens return 401. Fans on admin routes get 403. Only a trusted database
+operator should set an existing user's role to admin after checking their ID.
+Signup always creates fans. Each protected request reloads the role from PostgreSQL.
+
+Passwords require at least 8 characters and at most 72 UTF-8 bytes. The server
+allows 20 failed auth attempts per IP per minute per process. Revisit shared
+limits and trusted proxies before deploying multiple instances.
+
+Run `npm run auth:test` against a migrated development database. It starts an
+isolated API, checks the role changes and removes its temporary account.
 
 ## Check the connection
 
