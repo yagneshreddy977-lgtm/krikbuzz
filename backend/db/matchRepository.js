@@ -4,7 +4,10 @@ import { getInningsScore } from '../services/cricket/scoreInnings.js'
 import { simulateDelivery } from '../services/cricket/simulateDelivery.js'
 
 const columns = `balls.*, batter.name AS batter_name, bowler.name AS bowler_name`
+const ballJoins = `FROM balls JOIN players batter ON batter.id = balls.batter_id
+  JOIN players bowler ON bowler.id = balls.bowler_id`
 function toBall(row) {
+  const { matchResult = null, ...scoreAfter } = row.score_after
   return {
     type: 'ball', matchId: row.match_id, seq: Number(row.seq), cycle: row.cycle,
     innings: row.innings, over: row.over_number, ball: row.ball_number,
@@ -12,7 +15,7 @@ function toBall(row) {
     batter: row.batter_name, bowler: row.bowler_name,
     runs: row.bat_runs, extras: row.extras, extraType: row.extra_type,
     isLegal: row.is_legal, isWicket: row.is_wicket, dismissal: row.dismissal,
-    boundary: row.boundary, commentary: row.commentary, scoreAfter: row.score_after,
+    boundary: row.boundary, commentary: row.commentary, scoreAfter, result: matchResult,
     createdAt: row.created_at
   }
 }
@@ -39,13 +42,24 @@ export async function readBalls(matchId, since) {
   try {
     const match = await client.query('SELECT 1 FROM matches WHERE id = $1', [matchId])
     if (!match.rowCount) return null
-    const { rows } = await client.query(`SELECT ${columns} FROM balls
-      JOIN players batter ON batter.id = balls.batter_id JOIN players bowler ON bowler.id = balls.bowler_id
+    const { rows } = await client.query(`SELECT ${columns} ${ballJoins}
       WHERE balls.match_id = $1 AND balls.seq > $2 ORDER BY balls.seq`, [matchId, since])
     return rows.map(toBall)
   } finally {
     client.release()
   }
+}
+
+export async function getMatchSequence(matchId) {
+  const { rows: [match] } = await pool.query('SELECT last_seq FROM matches WHERE id = $1', [matchId])
+  return match ? Number(match.last_seq) : null
+}
+
+export async function readBallBatch(matchId, since, through) {
+  const { rows } = await pool.query(`SELECT ${columns} ${ballJoins}
+    WHERE balls.match_id = $1 AND balls.seq > $2 AND balls.seq <= $3
+    ORDER BY balls.seq LIMIT 128`, [matchId, since, through])
+  return rows.map(toBall)
 }
 
 export async function advanceMatch(matchId, { minimumDelay = 0, outcome = simulateDelivery } = {}) {
@@ -123,7 +137,8 @@ async function saveDelivery(client, matchId, seq, cycle, { match, ball, result }
   FROM saved JOIN players batter ON batter.id = saved.batter_id
     JOIN players bowler ON bowler.id = saved.bowler_id`, [
     matchId, seq, cycle, ball.innings, ball.over, ball.ball, ball.batterId, ball.bowlerId,
-    ball.batRuns, ball.extras, ball.extraType, ball.boundary, ball.dismissal, ball.isWicket, ball.scoreAfter
+    ball.batRuns, ball.extras, ball.extraType, ball.boundary, ball.dismissal, ball.isWicket,
+    { ...ball.scoreAfter, matchResult: result }
   ])
   if (result) {
     await client.query('UPDATE match_cycles SET ended_at = clock_timestamp() WHERE match_id = $1 AND cycle = $2', [matchId, cycle])
