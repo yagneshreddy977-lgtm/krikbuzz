@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { fetchDemoMatch, fetchRecentBalls } from '../api/matchApi.js'
+import { connectMatchSocket } from '../api/matchSocket.js'
 import '../styles/scoreboard.css'
 
 function describeBall(ball) {
@@ -21,30 +22,42 @@ export function DemoScoreboard() {
   useEffect(() => {
     const controller = new AbortController()
     let timer
-    let lastSeq = -1
-    async function refresh() {
+    let disconnect
+    async function loadMatch() {
       try {
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(4500)])
         const next = await fetchDemoMatch(signal)
-        if (next && lastSeq !== next.lastSeq) {
-          const recent = await fetchRecentBalls(next.lastSeq, signal)
-          if (controller.signal.aborted) return
-          setBalls(recent)
-          lastSeq = next.lastSeq
-        }
+        if (!next) throw Error('Demo match unavailable')
+        const recent = await fetchRecentBalls(next.lastSeq, signal)
         if (controller.signal.aborted) return
         setMatch(next)
-        setStatus('connected')
+        setBalls(recent)
+        disconnect = connectMatchSocket({
+          matchId: next.id, since: next.lastSeq, onStatus: setStatus,
+          onBall(ball) {
+            setMatch(current => ({
+              ...current,
+              lastSeq: ball.seq,
+              battingTeamId: current.teams[ball.innings - 1].id,
+              innings: ball.innings,
+              score: ball.scoreAfter,
+              result: ball.result
+            }))
+            setBalls(current => [ball, ...current].slice(0, 6))
+          }
+        })
       } catch {
-        if (!controller.signal.aborted) setStatus('unavailable')
-      } finally {
-        if (!controller.signal.aborted) timer = setTimeout(refresh, 1000)
+        if (!controller.signal.aborted) {
+          setStatus('unavailable')
+          timer = setTimeout(loadMatch, 1000)
+        }
       }
     }
-    void refresh()
+    void loadMatch()
     return () => {
       clearTimeout(timer)
       controller.abort()
+      disconnect?.()
     }
   }, [])
 
@@ -53,7 +66,8 @@ export function DemoScoreboard() {
   return <section className="demo-scoreboard" aria-labelledby="demo-title">
     <header className="demo-heading">
       <h2 id="demo-title">{match?.teams.map(team => team.name).join(' vs ') ?? 'Demo match'}</h2>
-      {score && <span className="demo-status">{match.result ? 'Final' : status === 'connected' ? 'Live demo' : 'Reconnecting'}</span>}
+      {score && <span className="demo-status">{status === 'unavailable' ? 'Reconnecting' :
+        status === 'loading' ? 'Connecting' : match.result ? 'Final' : 'Live demo'}</span>}
     </header>
     {status === 'loading' && <p role="status">Loading the demo match…</p>}
     {status === 'unavailable' && <p role="status">
