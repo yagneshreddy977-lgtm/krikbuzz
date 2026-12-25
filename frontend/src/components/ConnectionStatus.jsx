@@ -1,10 +1,7 @@
 import React, { useEffect, useState } from 'react'
-import { createRoot } from 'react-dom/client'
-import './style.css'
-import { checkHealth } from './health.js'
-import { Account } from './Account.jsx'
+import { checkHealth } from '../api/healthApi.js'
 
-function App() {
+export function ConnectionStatus() {
   const [status, setStatus] = useState('Checking connection…')
   const [database, setDatabase] = useState('')
   async function check() {
@@ -19,15 +16,8 @@ function App() {
   }
   useEffect(() => { check() }, [])
 
-  return <main>
-    <small>03 / 16 &nbsp; • &nbsp; FAN ACCOUNTS</small>
-    <h1>Krikbuzz <em>Live</em></h1>
-    <Account />
-    <section>
-      <div role="status">{status}<br />{database}</div>
-      <button disabled={status.startsWith('Checking')} onClick={check}>Check again</button>
-    </section>
-  </main>
+  return <section>
+    <div role="status">{status}<br />{database}</div>
+    <button disabled={status.startsWith('Checking')} onClick={check}>Check again</button>
+  </section>
 }
-
-createRoot(document.getElementById('root')).render(<App />)

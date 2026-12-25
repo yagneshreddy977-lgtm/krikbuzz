@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
+import { submitCredentials } from '../api/authApi.js'
 
-export function Account() {
+export function AccountForm() {
   const [signup, setSignup] = useState(false)
   const [session, setSession] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -12,14 +13,8 @@ export function Account() {
     setBusy(true)
     setError('')
     try {
-      const response = await fetch(signup ? '/api/auth/signup' : '/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(fields),
-        signal: AbortSignal.timeout(15000)
-      })
-      const data = await response.json()
-      if (!response.ok) return setError(data.error || 'Please try again.')
+      const { ok, data } = await submitCredentials(signup ? 'signup' : 'login', fields)
+      if (!ok) return setError(data.error || 'Please try again.')
       // Keep the token in memory for this preview.
       setSession(data)
     } catch {
