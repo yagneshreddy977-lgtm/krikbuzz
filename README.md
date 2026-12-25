@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-Layer 14 of 16 · Completed matches and delivery archive
+Layer 16 of 16 · Local release verification
 
 Use Node.js 24 and npm. On Windows x64, run these commands from the project root.
 
@@ -161,6 +161,23 @@ Admins can remove or restore a message and must enter a reason. The admin
 audit log records the account, action, reason and time.
 
 Run `npm run fan:test` against a migrated local database to verify these flows.
+
+## Built application
+
+Run `npm ci`, start PostgreSQL, and run `npm run db:migrate`. Build the
+frontend with `npm run build`, then run `npm start`. The built pages, API and
+WebSocket share the same address on port 3000. Set `PORT` to use another port
+and `HOST` to choose the listening interface.
+
+For a hosted instance, set `NODE_ENV=production`, `DATABASE_URL` and a
+private `JWT_SECRET`. Run the database migrations before starting the app.
+Use an HTTPS proxy that forwards WebSocket upgrades to `/ws`.
+`/api/health` checks the process and `/api/ready` checks PostgreSQL.
+
+Run `npm test`, `npm run auth:test`, `npm run db:test`, `npm run demo:test`,
+and `npm run fan:test` for the functional checks. After building, run
+`npm run release:test` to serve the compiled application on an unused local
+port, check the fan endpoints and receive a live ball through the same server.
 
 ## Check the connection
 
