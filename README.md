@@ -15,3 +15,13 @@ backend/.env.example to backend/.env, edit PORT and restart both processes.
 GET /api/health returns HTTP 200 with `{"status":"ok"}`.
 
 The connection page is temporary. PostgreSQL setup comes next.
+
+## Check the connection
+
+Open http://localhost:3000/api/health to check Express directly.
+Open http://localhost:5173/api/health to check the same route through Vite.
+Both should return `{"status":"ok"}`. On the home page, click **Check again**
+to make a fresh request.
+
+If Vite reports another process for this project, stop the earlier preview
+with Ctrl+C in its terminal before running `npm run dev` again.
