@@ -5,17 +5,24 @@ import { checkHealth } from './health.js'
 
 function App() {
   const [status, setStatus] = useState('Checking connection…')
+  const [database, setDatabase] = useState('')
   async function check() {
     setStatus('Checking connection…')
-    setStatus(await checkHealth() ? 'API connected' : 'API unavailable')
+    setDatabase('')
+    const api = await checkHealth()
+    if (api) {
+      const ready = await checkHealth(fetch, 700, '/api/ready')
+      setDatabase(ready ? 'PostgreSQL connected' : 'PostgreSQL unavailable')
+    }
+    setStatus(api ? 'API connected' : 'API unavailable')
   }
   useEffect(() => { check() }, [])
 
   return <main>
-    <small>01 / 16 &nbsp; • &nbsp; PROJECT SETUP</small>
+    <small>02 / 16 &nbsp; • &nbsp; DATABASE SETUP</small>
     <h1>Krikbuzz <em>Live</em></h1>
     <section>
-      <span role="status">{status}</span>
+      <div role="status">{status}<br />{database}</div>
       <button disabled={status.startsWith('Checking')} onClick={check}>Check again</button>
     </section>
   </main>
