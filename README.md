@@ -36,6 +36,15 @@ GET /api/health returns HTTP 200 with `{"status":"ok"}`.
 
 GET /api/ready returns 200 when the main tables are accessible and 503 otherwise.
 
+## Frontend layout
+
+- `frontend/src/main.jsx` starts React and loads the fan accounts page.
+- `frontend/src/pages/FanAccountsPage.jsx` puts the account form and connection check together.
+- `frontend/src/components/` holds the account form and connection status.
+- `frontend/src/api/` sends authentication and health requests to Express.
+- `frontend/src/styles/` holds the shared CSS. Static files such as the favicon live in `frontend/public/`.
+- `frontend/tests/` holds the frontend tests. Run them with `npm test -w frontend`.
+
 ## Backend layout
 
 Express starts in `backend/server.js`. The app in `backend/app.js` parses JSON,
