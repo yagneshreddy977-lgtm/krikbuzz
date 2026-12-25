@@ -1,0 +1,12 @@
+import { Router } from 'express'
+import { adminRoutes } from './adminRoutes.js'
+import { authRoutes } from './authRoutes.js'
+import { healthRoutes } from './healthRoutes.js'
+import { matchRoutes } from './matchRoutes.js'
+
+export const apiRoutes = Router()
+
+apiRoutes.use('/auth', authRoutes)
+apiRoutes.use('/admin', adminRoutes)
+apiRoutes.use('/matches', matchRoutes)
+apiRoutes.use(healthRoutes)
