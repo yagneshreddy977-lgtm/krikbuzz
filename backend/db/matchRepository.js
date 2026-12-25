@@ -2,6 +2,7 @@ import { pool } from './databasePool.js'
 import { createMatch, recordDelivery } from '../services/cricket/cricketScoring.js'
 import { getInningsScore } from '../services/cricket/scoreInnings.js'
 import { simulateDelivery } from '../services/cricket/simulateDelivery.js'
+import { settleOverPredictions } from './predictionRepository.js'
 
 const columns = `balls.*, batter.name AS batter_name, bowler.name AS bowler_name`
 const ballJoins = `FROM balls JOIN players batter ON batter.id = balls.batter_id
@@ -116,6 +117,7 @@ export async function advanceMatch(matchId, { minimumDelay = 0, outcome = simula
     const seq = Number(row.last_seq) + 1
     if (!Number.isSafeInteger(seq)) throw Error('Delivery sequence exceeds the supported range')
     const ball = await saveDelivery(client, row.id, seq, active.cycle, delivery)
+    await settleOverPredictions(client, row.id, active.cycle, delivery)
     await client.query(`UPDATE matches SET last_seq = $2, scoring_state = $3,
       last_delivery_at = clock_timestamp() WHERE id = $1`, [
       row.id, seq, { cycle: active.cycle, match: delivery.match }

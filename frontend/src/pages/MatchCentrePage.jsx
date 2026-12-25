@@ -9,6 +9,7 @@ function currentView() {
 
 export function MatchCentrePage() {
   const [view, setView] = useState(currentView)
+  const [session, setSession] = useState(null)
   useEffect(() => {
     function navigate() { setView(currentView()) }
     window.addEventListener('hashchange', navigate)
@@ -29,8 +30,8 @@ export function MatchCentrePage() {
     <main>
       <h1>{view === 'match' ? 'Match centre' : 'Fan account'}</h1>
       {/* Keep the socket and signed-in session active as fans switch views. */}
-      <div hidden={view !== 'match'}><DemoScoreboard /></div>
-      <div hidden={view !== 'account'} className="account-card"><AccountForm /></div>
+      <div hidden={view !== 'match'}><DemoScoreboard session={session} /></div>
+      <div hidden={view !== 'account'} className="account-card"><AccountForm session={session} onSessionChange={setSession} /></div>
       <details className="connection-details">
         <summary>Connection status</summary>
         <ConnectionStatus />

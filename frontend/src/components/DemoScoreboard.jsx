@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { fetchDemoMatch, fetchRecentBalls } from '../api/matchApi.js'
 import { connectMatchSocket } from '../api/matchSocket.js'
 import { MatchScorecard } from './MatchScorecard.jsx'
+import { OverPredictions } from './OverPredictions.jsx'
 import '../styles/scoreboard.css'
 
 function describeBall(ball) {
@@ -15,7 +16,7 @@ function describeBall(ball) {
   return runs === 1 ? '1 run' : runs + ' runs'
 }
 
-export function DemoScoreboard() {
+export function DemoScoreboard({ session }) {
   const [match, setMatch] = useState(null)
   const [balls, setBalls] = useState([])
   const [status, setStatus] = useState('loading')
@@ -101,5 +102,6 @@ export function DemoScoreboard() {
     </>}
   </section>
   {match && <MatchScorecard match={match} />}
+  {match && <OverPredictions match={match} session={session} />}
   </>
 }

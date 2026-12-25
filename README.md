@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-Layer 9 of 16 · Live batting and bowling scorecard
+Layer 10 of 16 · Over predictions and leaderboard
 
 Use Node.js 24 and npm. On Windows x64, run these commands from the project root.
 

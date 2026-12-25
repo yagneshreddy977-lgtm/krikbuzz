@@ -1,0 +1,10 @@
+.fan-panel { margin-top: 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: 1rem; }
+.fan-panel summary { cursor: pointer; font-weight: 700; padding: 1rem; border-radius: 1rem; }
+.fan-panel-body { display: grid; gap: .8rem; padding: 0 1rem 1rem; }
+.fan-panel-body p { margin: 0; color: var(--muted); }
+.fan-panel-body h2 { font-size: 1.15rem; }
+.fan-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.fan-link { color: var(--lime); text-decoration: underline; width: fit-content; }
+.fan-leaderboard { margin: 0; padding-left: 1.65rem; }
+.fan-leaderboard li { padding: .5rem .25rem; border-bottom: 1px solid var(--line); }
+.fan-leaderboard strong { float: right; color: var(--lime); margin-left: 1rem; }

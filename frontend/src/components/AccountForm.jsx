@@ -1,9 +1,8 @@
 import React, { useState } from 'react'
 import { submitCredentials } from '../api/authApi.js'
 
-export function AccountForm() {
+export function AccountForm({ session, onSessionChange }) {
   const [signup, setSignup] = useState(false)
-  const [session, setSession] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -16,7 +15,7 @@ export function AccountForm() {
       const { ok, data } = await submitCredentials(signup ? 'signup' : 'login', fields)
       if (!ok) return setError(data.error || 'Please try again.')
       // Keep the token in memory for this preview.
-      setSession(data)
+      onSessionChange(data)
     } catch {
       setError('Could not reach the API. Check your connection and try again.')
     } finally {
@@ -26,7 +25,7 @@ export function AccountForm() {
 
   if (session) return <section>
     <div role="status">Signed in as {session.user.name} · {session.user.role}</div>
-    <button onClick={() => { setSession(null); setSignup(false) }}>Sign out</button>
+    <button onClick={() => { onSessionChange(null); setSignup(false) }}>Sign out</button>
   </section>
 
   return <form onSubmit={submit}>
