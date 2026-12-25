@@ -60,7 +60,7 @@ function ChatPanel({ matchId, session }) {
       <label>Message <input value={message} onChange={event => setMessage(event.target.value)}
         maxLength={280} required readOnly={busy} /></label>
       <button disabled={busy || !message.trim()}>Send</button>
-    </form> : <a href="#account" className="fan-link">Sign in to join the conversation</a>}
+    </form> : <a href="#account/chat" className="fan-link">Sign in to join the conversation</a>}
     {sendError && <p role="alert">{sendError}</p>}
     {refreshError && <p role="status">Chat connection interrupted. Retrying…</p>}
     {!messages && !refreshError && <p>Loading chat…</p>}

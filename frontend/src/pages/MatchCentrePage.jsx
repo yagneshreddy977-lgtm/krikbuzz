@@ -6,18 +6,33 @@ import { DemoScoreboard } from '../components/DemoScoreboard.jsx'
 const matchViews = ['match', 'scorecard', 'predictions', 'chat', 'archive']
 
 function currentView() {
-  const route = window.location.hash.slice(1)
+  const [route] = window.location.hash.slice(1).split('/')
   return route === 'account' || matchViews.includes(route) ? route : 'match'
+}
+
+function accountDestination() {
+  const [route, from] = window.location.hash.slice(1).split('/')
+  return route === 'account' && ['predictions', 'chat'].includes(from) ? from : 'match'
 }
 
 export function MatchCentrePage() {
   const [view, setView] = useState(currentView)
+  const [returnTo, setReturnTo] = useState(accountDestination)
   const [session, setSession] = useState(null)
   useEffect(() => {
-    function navigate() { setView(currentView()) }
+    function navigate() {
+      setView(currentView())
+      setReturnTo(accountDestination())
+    }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
+
+  function changeSession(next) {
+    setSession(next)
+    const destination = accountDestination()
+    if (next && destination !== 'match') window.location.replace('#' + destination)
+  }
 
   return <>
     <a className="skip-link" href="#main-content" onClick={event => {
@@ -45,9 +60,10 @@ export function MatchCentrePage() {
           <p className="eyebrow">Fan account</p>
           <h1>Get closer<br />to the game.</h1>
           <p>Sign in to predict the next over, climb the leaderboard, and join match chat.</p>
-          <a href="#match" className="text-link">← Back to the live match</a>
+          <a href={'#' + returnTo} className="text-link">{returnTo === 'predictions' ?
+            '← Back to predictions' : returnTo === 'chat' ? '← Back to fan chat' : '← Back to the live match'}</a>
         </div>
-        <div className="account-card"><AccountForm session={session} onSessionChange={setSession} /></div>
+        <div className="account-card"><AccountForm session={session} onSessionChange={changeSession} /></div>
       </div>
       <footer className="site-footer">
         <span>Krikbuzz Live · Cricket simulator</span>
