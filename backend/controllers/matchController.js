@@ -23,3 +23,10 @@ export async function getScorecard(req, res) {
   if (!scorecard) return res.status(404).json({ error: 'Match not found.' })
   res.json(scorecard)
 }
+
+export async function getMatchHistory(req, res) {
+  const { readMatchHistory } = await import('../db/matchRepository.js')
+  const history = await readMatchHistory(req.params.id)
+  if (!history) return res.status(404).json({ error: 'Match not found.' })
+  res.json({ history })
+}

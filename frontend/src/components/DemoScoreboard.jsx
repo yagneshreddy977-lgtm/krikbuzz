@@ -4,6 +4,7 @@ import { connectMatchSocket } from '../api/matchSocket.js'
 import { MatchScorecard } from './MatchScorecard.jsx'
 import { OverPredictions } from './OverPredictions.jsx'
 import { MatchChat } from './MatchChat.jsx'
+import { MatchHistory } from './MatchHistory.jsx'
 import '../styles/scoreboard.css'
 
 function describeBall(ball) {
@@ -105,5 +106,6 @@ export function DemoScoreboard({ session }) {
   {match && <MatchScorecard match={match} />}
   {match && <OverPredictions match={match} session={session} />}
   {match && <MatchChat matchId={match.id} session={session} />}
+  {match && <MatchHistory match={match} />}
   </>
 }

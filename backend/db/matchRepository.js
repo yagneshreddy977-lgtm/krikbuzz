@@ -56,6 +56,23 @@ export async function getMatchSequence(matchId) {
   return match ? Number(match.last_seq) : null
 }
 
+export async function readMatchHistory(matchId) {
+  const { rows: [match] } = await pool.query(`SELECT COALESCE((
+    SELECT jsonb_agg(completed ORDER BY completed.cycle DESC) FROM (
+      SELECT cycles.cycle, cycles.ended_at AS "endedAt",
+        (SELECT jsonb_agg(jsonb_build_object('number', innings.innings, 'teamId', innings.batting_team,
+          'runs', innings.runs, 'wickets', innings.wickets, 'legalBalls', innings.legal_balls)
+          ORDER BY innings.innings)
+         FROM innings WHERE innings.match_id = cycles.match_id AND innings.cycle = cycles.cycle) AS innings,
+        (SELECT score_after->'matchResult' FROM balls WHERE balls.match_id = cycles.match_id
+          AND balls.cycle = cycles.cycle ORDER BY innings DESC, over_number DESC, seq DESC LIMIT 1) AS result
+      FROM match_cycles AS cycles WHERE cycles.match_id = matches.id AND cycles.ended_at IS NOT NULL
+      ORDER BY cycles.cycle DESC LIMIT 12
+    ) AS completed
+  ), '[]'::jsonb) AS history FROM matches WHERE matches.id = $1`, [matchId])
+  return match?.history ?? null
+}
+
 export async function readScorecard(matchId) {
   const { rows: [row] } = await pool.query(`SELECT last_seq, scoring_state,
     (SELECT jsonb_object_agg(players.id, players.name) FROM players

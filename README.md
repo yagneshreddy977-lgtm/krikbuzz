@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-Layer 12 of 16 · Chat moderation and audit log
+Layer 13 of 16 · Completed match history
 
 Use Node.js 24 and npm. On Windows x64, run these commands from the project root.
 

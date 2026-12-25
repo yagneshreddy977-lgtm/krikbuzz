@@ -78,6 +78,14 @@ try {
   const matches = await fetch(url).then(response => response.json())
   assert.ok(matches.matches.some(match => match.id === 'demo'))
   assert.equal(matches.matches.find(match => match.id === id).result.by, 'tie')
+  const historyResponse = await fetch(url + '/' + id + '/history')
+  assert.equal(historyResponse.status, 200)
+  const { history } = await historyResponse.json()
+  assert.equal(history.length, 1)
+  assert.equal(history[0].cycle, 1)
+  assert.equal(history[0].result.by, 'tie')
+  assert.deepEqual(history[0].innings.map(innings => [innings.teamId, innings.runs, innings.legalBalls]),
+    [['india', 2, 6], ['australia', 2, 6]])
 
   for (let index = 0; index < 50; index++) {
     const viewer = { ready: false, deliveries: [] }
