@@ -1,6 +1,6 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
-import { FanAccountsPage } from './pages/FanAccountsPage.jsx'
+import { MatchCentrePage } from './pages/MatchCentrePage.jsx'
 import './styles/global.css'
 
-createRoot(document.getElementById('root')).render(<FanAccountsPage />)
+createRoot(document.getElementById('root')).render(<MatchCentrePage />)
