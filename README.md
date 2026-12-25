@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-Layer 3 of 16 · Fan accounts
+Layer 4 of 16 · Cricket scoring
 
 Use Node.js 24 and npm. On Windows x64, run these commands from the project root.
 
@@ -89,6 +89,32 @@ limits and trusted proxies before deploying multiple instances.
 
 Run `npm run auth:test` against a migrated development database. It starts an
 isolated API, checks the role changes and removes its temporary account.
+
+## Cricket scoring
+
+`backend/services/cricket/cricketScoring.js` scores a limited-overs match.
+Give `createMatch` two teams with ordered player IDs and an over limit.
+Call `recordDelivery(match, outcome)` with the bowler and the scored outcome.
+It returns the next match state, the ball with its score, any over total, and
+any innings or match result. The caller can assign the saved delivery sequence.
+
+For example, one wide followed by a four gives the team 5 runs from 1 legal
+ball. The scoreboard reads `5/0` in `0.1` overs. The bowler has conceded 5
+and the striker has scored 4.
+
+The scorer passes confirmed runs and dismissals to the engine. Use
+`boundary: 4` or `boundary: 6` for a batting boundary. Byes, leg byes, wides,
+and no-balls use `extraType` and `extras`. For an unhit no-ball, extras above
+the one-run penalty are treated as byes. The supported dismissals are bowled,
+caught, LBW, stumped, hit wicket and run out. A run out uses the dismissed
+batter's ID and the runs completed before the dismissal.
+
+A tie ends the match. The demo scoring rules use fixed over limits and
+ordinary innings turns. Rain adjustments and super overs are outside these
+rules. The simulator and database writes are scheduled for Layer 5.
+
+Run `node --test backend/tests/cricketScoring.test.js` to check the scoring
+examples.
 
 ## Check the connection
 
