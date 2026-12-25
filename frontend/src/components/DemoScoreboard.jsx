@@ -103,7 +103,7 @@ export function DemoScoreboard({ session, view }) {
       {pages.map(([key, label]) => <a href={'#' + key} key={key}
         aria-current={view === key ? 'page' : undefined}>{label}</a>)}
     </nav>
-    {view === 'match' && <DeliveryOverview balls={balls} session={session} />}
+    {view === 'match' && <DeliveryOverview balls={balls} session={session} match={match} />}
     {view !== 'match' && !match && <section className="surface quick-detail"><p>Waiting for match data.</p></section>}
     {match && view === 'scorecard' && <section className="match-content"><h2>Full scorecard</h2><MatchScorecard match={match} /></section>}
     {match && view === 'predictions' && <section className="match-content"><h2>Over predictions</h2><OverPredictions match={match} session={session} /></section>}

@@ -73,6 +73,12 @@ try {
   assert.equal(firstCard.batting[2].didBat, false)
   assert.deepEqual(firstCard.bowling.map(({ legalBalls, runs }) => ({ legalBalls, runs })), [{ legalBalls: 6, runs: 2 }])
   assert.equal(secondCard.batting[0].runs, 2)
+  const oversResponse = await fetch(url + '/' + id + '/overs')
+  assert.equal(oversResponse.status, 200)
+  assert.deepEqual(await oversResponse.json(), { cycle: 1, lastSeq: 14, overs: [
+    { innings: 1, over: 1, runs: 2, wickets: 0, legalBalls: 6 },
+    { innings: 2, over: 1, runs: 2, wickets: 0, legalBalls: 6 }
+  ] })
   assert.equal((await fetch(url + '/missing-match/scorecard')).status, 404)
 
   const matches = await fetch(url).then(response => response.json())

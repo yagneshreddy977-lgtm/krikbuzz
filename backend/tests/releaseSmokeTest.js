@@ -71,7 +71,7 @@ try {
   const { matches } = await (await get('/api/matches')).json()
   const demo = matches.find(match => match.id === 'demo')
   assert.ok(demo)
-  for (const path of ['scorecard', 'history', 'predictions', 'leaderboard', 'chat']) {
+  for (const path of ['scorecard', 'overs', 'history', 'predictions', 'leaderboard', 'chat']) {
     await get('/api/matches/demo/' + path)
   }
   const ball = await firstBall('ws://127.0.0.1:' + port + '/ws?matchId=demo&since=' + demo.lastSeq)

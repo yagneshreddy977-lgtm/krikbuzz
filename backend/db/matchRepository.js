@@ -58,6 +58,23 @@ export async function getMatchSequence(matchId) {
   return match ? Number(match.last_seq) : null
 }
 
+export async function readOverTotals(matchId) {
+  const { rows: [row] } = await pool.query(`SELECT matches.last_seq,
+    (matches.scoring_state->>'cycle')::int AS cycle, COALESCE((
+      SELECT jsonb_agg(totals ORDER BY totals.innings, totals.over)
+      FROM (
+        SELECT innings, over_number AS over, sum(bat_runs + extras) AS runs,
+          count(*) FILTER (WHERE is_legal) AS "legalBalls",
+          count(*) FILTER (WHERE is_wicket) AS wickets
+        FROM balls
+        WHERE match_id = matches.id AND cycle = (matches.scoring_state->>'cycle')::int
+        GROUP BY innings, over_number
+      ) AS totals
+    ), '[]'::jsonb) AS overs
+    FROM matches WHERE id = $1`, [matchId])
+  return row ? { cycle: row.cycle, lastSeq: Number(row.last_seq), overs: row.overs } : null
+}
+
 export async function readMatchHistory(matchId) {
   const { rows: [match] } = await pool.query(`SELECT COALESCE((
     SELECT jsonb_agg(completed ORDER BY completed.cycle DESC) FROM (

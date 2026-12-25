@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { OverRunsChart } from './OverRunsChart.jsx'
 
 const filters = [
   ['all', 'All balls'], ['boundary', 'Boundaries'], ['wicket', 'Wickets']
@@ -26,7 +27,7 @@ function deliveryNumber(ball) {
   return ball.ball === null ? 'Over ' + ball.over : `${ball.over - 1}.${ball.ball}`
 }
 
-export function DeliveryOverview({ balls, session }) {
+export function DeliveryOverview({ balls, session, match }) {
   const [filter, setFilter] = useState('all')
   const [selected, setSelected] = useState(null)
   const visible = filter === 'all' ? balls : balls.filter(ball => outcome(ball) === filter)
@@ -74,6 +75,7 @@ export function DeliveryOverview({ balls, session }) {
             title={description(ball)}>{ballLabel(ball)}</span>)}
         </div>}
       </section>
+      {match && <OverRunsChart key={match.cycle} match={match} />}
       <section className="surface prediction-callout">
         <h2>Call the next over</h2>
         <p>Pick the runs range before the first ball and earn points on the leaderboard.</p>

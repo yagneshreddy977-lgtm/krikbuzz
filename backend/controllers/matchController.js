@@ -24,6 +24,13 @@ export async function getScorecard(req, res) {
   res.json(scorecard)
 }
 
+export async function getOverTotals(req, res) {
+  const { readOverTotals } = await import('../db/matchRepository.js')
+  const totals = await readOverTotals(req.params.id)
+  if (!totals) return res.status(404).json({ error: 'Match not found.' })
+  res.json(totals)
+}
+
 export async function getMatchHistory(req, res) {
   const { readMatchHistory } = await import('../db/matchRepository.js')
   const history = await readMatchHistory(req.params.id)
