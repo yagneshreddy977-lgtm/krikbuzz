@@ -7,7 +7,24 @@ body {
   color: white;
   font-family: system-ui, sans-serif;
 }
-main { width: min(88vw, 32rem); }
+main { width: min(88vw, 32rem); padding: 2rem 0; overflow-wrap: anywhere; }
+form, label { display: grid; gap: .55rem; }
+form { gap: 1rem; }
+h2 { margin: 0; font-size: 1.3rem; }
+input {
+  min-width: 0;
+  border: 1px solid #59837b;
+  border-radius: .65rem;
+  background: #071e1c;
+  padding: .8rem;
+  color: white;
+  font: inherit;
+}
+input::placeholder { color: #a5cec3; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+button.switch { color: #c0fa72; background: transparent; }
+[role="alert"] { color: #ffb9aa; }
+section:last-child { margin-top: 2rem; color: #b7d7d0; font-size: .92rem; }
 small { letter-spacing: .16em; color: #a5cec3; }
 h1 { font-size: clamp(2rem, 10vw, 4.6rem); letter-spacing: -.06em; margin: .2em 0 .6em; }
 em { color: #c0fa72; }
