@@ -1,4 +1,18 @@
-// Layer 5 will replace this placeholder with the simulator.
-export function simulateMatch(_req, res) {
-  res.status(501).json({ error: 'The simulator is not available yet.' })
+export async function getMatches(_req, res) {
+  const { listMatches } = await import('../db/matchRepository.js')
+  res.json({ matches: await listMatches() })
+}
+
+export async function getBalls(req, res) {
+  const { readBalls } = await import('../db/matchRepository.js')
+  const balls = await readBalls(req.params.id, req.ballCursor)
+  if (balls === null) return res.status(404).json({ error: 'Match not found.' })
+  res.json({ balls })
+}
+
+export async function simulateMatch(req, res) {
+  const { advanceMatch } = await import('../db/matchRepository.js')
+  const ball = await advanceMatch(req.params.id)
+  if (!ball) return res.status(404).json({ error: 'Match not found.' })
+  res.json({ ball })
 }

@@ -1,7 +1,11 @@
 import { Router } from 'express'
-import { simulateMatch } from '../controllers/matchController.js'
+import { getMatches, getBalls, simulateMatch } from '../controllers/matchController.js'
 import { requireUser, requireAdmin } from '../middlewares/authMiddleware.js'
+import { preventCaching } from '../middlewares/preventCaching.js'
+import { validateBallCursor } from '../validators/matchValidator.js'
 
 export const matchRoutes = Router()
 
 matchRoutes.post('/:id/simulate', requireUser, requireAdmin, simulateMatch)
+matchRoutes.get('/', preventCaching, getMatches)
+matchRoutes.get('/:id/balls', preventCaching, validateBallCursor, getBalls)
