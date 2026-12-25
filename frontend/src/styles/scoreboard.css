@@ -1,0 +1,20 @@
+.demo-scoreboard {
+  display: grid;
+  gap: .9rem;
+  padding: 1.15rem;
+  margin: 0 0 1.8rem;
+  border: 1px solid #35605a;
+  border-radius: 1rem;
+  background: #0d2925;
+}
+.demo-scoreboard p { margin: 0; color: #b7d7d0; }
+.demo-heading, .demo-score-line { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.demo-status { color: #c0fa72; font-size: .85rem; font-weight: 650; }
+.demo-score-line strong { color: #c0fa72; font-size: 2.65rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.demo-score-line p { font-size: .9rem; }
+.demo-deliveries { border-top: 1px solid #35605a; padding-top: .8rem; }
+.demo-deliveries h3 { margin: 0 0 .3rem; font-size: .9rem; }
+.demo-deliveries ul { display: grid; list-style: none; padding: 0; margin: 0; }
+.demo-deliveries li { display: grid; grid-template-columns: max-content 1fr max-content; gap: .65rem; align-items: center; padding: .35rem 0; font-size: .85rem; }
+.demo-deliveries li > span:first-child { color: #a5cec3; font-variant-numeric: tabular-nums; }
+.demo-deliveries li strong { color: #c0fa72; }

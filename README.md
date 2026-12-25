@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-Layer 4 of 16 · Cricket scoring
+Layer 5 of 16 · Demo match simulator
 
 Use Node.js 24 and npm. On Windows x64, run these commands from the project root.
 
@@ -12,7 +12,8 @@ npm run db:test
 npm run dev
 ```
 
-Open http://localhost:5173 and look for “API connected” and “PostgreSQL connected”.
+Open http://localhost:5173 to watch India vs Australia. The score and recent
+deliveries update automatically. The connection checks appear below the form.
 Ctrl+C stops the web servers. Run `npm run db:stop` before reinstalling dependencies.
 After a reboot run `npm run db:start` and `npm run dev` again.
 
@@ -76,7 +77,7 @@ For production or other systems set JWT_SECRET to a random secret of at least
 | POST /api/auth/login | Send email and password. Returns 200 with token and user. |
 | GET /api/auth/me | Returns the current user. |
 | GET /api/admin/status | Checks admin access. |
-| POST /api/matches/:id/simulate | Checks admin access. Returns 501 for admins until Layer 5. |
+| POST /api/matches/:id/simulate | Admin only. Generates and saves one delivery. |
 
 For protected routes send `Authorization: Bearer <token>`. Missing or invalid
 tokens return 401. Fans on admin routes get 403. Only a trusted database
@@ -111,10 +112,26 @@ batter's ID and the runs completed before the dismissal.
 
 A tie ends the match. The demo scoring rules use fixed over limits and
 ordinary innings turns. Rain adjustments and super overs are outside these
-rules. The simulator and database writes are scheduled for Layer 5.
+rules.
 
 Run `node --test backend/tests/cricketScoring.test.js` to check the scoring
 examples.
+
+## Always-live demo
+
+Starting Express starts the five-over `demo` match. Under normal local
+conditions the simulator saves a ball roughly every 2.4 seconds. At the end
+of a match it starts another cycle. The cycle, score and delivery sequence
+are saved together in PostgreSQL. Restarting Express resumes the saved state.
+
+| Route | Response |
+| --- | --- |
+| GET /api/matches | Match summaries, scores and latest delivery sequences. |
+| GET /api/matches/demo/balls?since=0 | All saved deliveries with a sequence above the cursor, in order. |
+
+For this preview the browser polls the API each second. The WebSocket
+connection is the next layer. Run `npm run demo:test` on a migrated development
+database to check saved delivery order, cycle rollover, replay and admin access.
 
 ## Check the connection
 
