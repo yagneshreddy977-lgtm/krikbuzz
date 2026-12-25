@@ -25,12 +25,30 @@ try {
   ])
   assert.equal(simultaneous.filter(Boolean).length, 1)
   assert.equal(simultaneous.find(Boolean).seq, 1)
-  await Promise.all(Array.from({ length: 11 }, () => advanceMatch(id, { outcome: dot })))
+  await Promise.all(Array.from({ length: 4 }, () => advanceMatch(id, { outcome: dot })))
+  for (const extraType of ['wide', 'no_ball']) {
+    await advanceMatch(id, { outcome: match => ({ ...dot(match), extraType, extras: 1 }) })
+  }
+  await advanceMatch(id, { outcome: dot })
+  await advanceMatch(id, { outcome: match => ({ ...dot(match), batRuns: 2 }) })
+  await Promise.all(Array.from({ length: 5 }, () => advanceMatch(id, { outcome: dot })))
   const finished = await readBalls(id, 0)
-  assert.deepEqual(finished.map(ball => ball.seq), Array.from({ length: 12 }, (_, index) => index + 1))
-  assert.equal(finished[5].innings, 1)
-  assert.equal(finished[6].innings, 2)
-  assert.equal(finished[11].scoreAfter.overs, '1.0')
+  assert.deepEqual(finished.map(ball => ball.seq), Array.from({ length: 14 }, (_, index) => index + 1))
+  assert.equal(finished[7].innings, 1)
+  assert.equal(finished[8].innings, 2)
+  assert.equal(finished[13].scoreAfter.overs, '1.0')
+
+  const finalOverBalls = await fetch(url + '/' + id + '/balls?since=5').then(response => response.json())
+  assert.deepEqual(finalOverBalls.balls.slice(0, 3).map(ball => ({
+    extra: ball.extraType, legal: ball.isLegal, ball: ball.ball,
+    overs: ball.scoreAfter.overs, runs: ball.scoreAfter.runs
+  })), [
+    { extra: 'wide', legal: false, ball: 6, overs: '0.5', runs: 1 },
+    { extra: 'no_ball', legal: false, ball: 6, overs: '0.5', runs: 2 },
+    { extra: null, legal: true, ball: 6, overs: '1.0', runs: 2 }
+  ])
+  const savedInnings = await pool.query('SELECT runs, legal_balls FROM innings WHERE match_id=$1 AND innings=1', [id])
+  assert.deepEqual(savedInnings.rows, [{ runs: 2, legal_balls: 6 }])
 
   const matches = await fetch(url).then(response => response.json())
   assert.ok(matches.matches.some(match => match.id === 'demo'))
@@ -43,13 +61,13 @@ try {
   const { ball } = await adminResponse.json()
   assert.equal(ball.cycle, 2)
   assert.equal(ball.innings, 1)
-  assert.equal(ball.seq, 13)
-  const replay = await fetch(url + '/' + id + '/balls?since=10').then(response => response.json())
-  assert.deepEqual(replay.balls.map(ball => ball.seq), [11, 12, 13])
+  assert.equal(ball.seq, 15)
+  const replay = await fetch(url + '/' + id + '/balls?since=12').then(response => response.json())
+  assert.deepEqual(replay.balls.map(ball => ball.seq), [13, 14, 15])
   assert.deepEqual(replay.balls.at(-1), ball)
   assert.equal((await fetch(url + '/' + id + '/balls?since=-1')).status, 400)
   assert.equal((await fetch(url + '/missing-match/balls')).status, 404)
-  console.log('Demo storage, concurrent writes, cursor replay, admin delivery and cycle rollover passed')
+  console.log('Demo storage, illegal balls, concurrent writes, cursor replay, admin delivery and cycle rollover passed')
 } finally {
   server.close()
   await pool.query('DELETE FROM balls WHERE match_id = $1', [id])
