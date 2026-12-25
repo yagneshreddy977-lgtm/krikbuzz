@@ -1,19 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
+import { checkHealth } from './health.js'
 
 function App() {
   const [status, setStatus] = useState('Checking connection…')
   async function check() {
     setStatus('Checking connection…')
-    try {
-      // Stop waiting after five seconds so the fan can retry.
-      const response = await fetch('/api/health', { signal: AbortSignal.timeout(5000) })
-      if (!response.ok || (await response.json()).status !== 'ok') throw Error()
-      setStatus('API connected')
-    } catch {
-      setStatus('API unavailable')
-    }
+    setStatus(await checkHealth() ? 'API connected' : 'API unavailable')
   }
   useEffect(() => { check() }, [])
 
