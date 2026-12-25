@@ -22,6 +22,14 @@ async function request(path, body, token) {
 }
 
 try {
+  const ready = await request('/ready')
+  assert.deepEqual(ready, { status: 200, data: { status: 'ok' } })
+  const malformed = await fetch(base + '/auth/signup', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{'
+  })
+  assert.equal(malformed.status, 400)
+  assert.deepEqual(await malformed.json(), { error: 'Invalid request body.' })
+
   for (const invalid of [{email:'bad'}, {name:' '}, {password:'short'}, {password:'🔥'.repeat(19)}]) {
     assert.equal((await request('/auth/signup', { ...details, ...invalid })).status, 400)
   }
@@ -53,6 +61,8 @@ try {
   // Change only the test account. Verify role changes with the same token.
   await pool.query("UPDATE users SET role='admin' WHERE id=$1 AND email=$2", [user.id,email])
   assert.equal((await request('/admin/status', null, token)).status, 200)
+  // Until Layer 5, only an admin may reach the simulator placeholder.
+  assert.equal((await request(simulate, {}, token)).status, 501)
   await pool.query("UPDATE users SET role='fan' WHERE id=$1", [user.id])
   assert.equal((await request('/admin/status', null, token)).status, 403)
   console.log('Admin access and immediate role removal passed')

@@ -36,6 +36,21 @@ GET /api/health returns HTTP 200 with `{"status":"ok"}`.
 
 GET /api/ready returns 200 when the main tables are accessible and 503 otherwise.
 
+## Backend layout
+
+Express starts in `backend/server.js`. The app in `backend/app.js` parses JSON,
+mounts `routes/index.js` at `/api`, and handles errors after the routes.
+
+For example, `POST /api/auth/signup` goes through these steps.
+
+1. `routes/authRoutes.js` matches the signup route.
+2. `middlewares/preventCaching.js` disables caching and `middlewares/authRateLimit.js` checks the attempt limit.
+3. `validators/authValidator.js` checks the input and sets `req.credentials`.
+4. `controllers/authController.js` calls the password helper, saves the fan through `db/databasePool.js`, and returns a signed token and user.
+
+Protected routes use `middlewares/authMiddleware.js` to check identity and roles.
+Password and token helpers live in `utils`. Backend tests live in `tests`.
+
 ## Fan accounts
 
 Use **Create account** at http://localhost:5173 to register. This preview keeps
