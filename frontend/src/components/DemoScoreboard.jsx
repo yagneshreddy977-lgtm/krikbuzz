@@ -89,8 +89,8 @@ export function DemoScoreboard() {
       {balls.length > 0 && <div className="demo-deliveries">
         <h3>Recent deliveries</h3>
         <ul>
-          {balls.map(ball => <li key={ball.seq}>
-            <span>#{ball.seq}</span>
+          {balls.map(ball => <li key={ball.seq} data-outcome={ball.isWicket ? 'wicket' : ball.boundary ? 'boundary' : 'ordinary'}>
+            <span title={`Delivery #${ball.seq}`}>{ball.over - 1}.{ball.ball}</span>
             <span>{ball.bowler} to {ball.batter}</span>
             <strong>{describeBall(ball)}</strong>
           </li>)}

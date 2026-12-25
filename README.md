@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-Layer 7 of 16 · Live updates and reconnect replay
+Layer 8 of 16 · Responsive match centre
 
 Use Node.js 24 and npm. On Windows x64, run these commands from the project root.
 
@@ -40,7 +40,7 @@ GET /api/ready returns 200 when the main tables are accessible and 503 otherwise
 ## Frontend layout
 
 - `frontend/src/main.jsx` starts React and loads the fan accounts page.
-- `frontend/src/pages/FanAccountsPage.jsx` puts the account form and connection check together.
+- `frontend/src/pages/MatchCentrePage.jsx` provides Match and Account navigation. The scoreboard stays connected while the fan uses the account form.
 - `frontend/src/components/` holds the account form and connection status.
 - `frontend/src/api/` sends authentication and health requests to Express.
 - `frontend/src/styles/` holds the shared CSS. Static files such as the favicon live in `frontend/public/`.
