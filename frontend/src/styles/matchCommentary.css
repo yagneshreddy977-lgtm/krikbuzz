@@ -1,0 +1,40 @@
+.match-commentary {
+  max-width: 58rem;
+  padding: clamp(1rem, 3.4vw, 2rem);
+}
+
+.commentary-header, .commentary-innings > header, .commentary-delivery {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .4rem 1.1rem;
+}
+
+.commentary-header h2 { font-size: clamp(1.4rem, 3vw, 1.95rem); letter-spacing: -.04em; }
+.commentary-picker { display: flex; align-items: center; gap: .6rem; font-size: .86rem; }
+.commentary-picker > span, .commentary-count, .commentary-status { color: var(--muted); }
+.commentary-picker select { padding: .45rem .6rem; }
+.commentary-count { margin: .6rem 0 1rem; font-size: .9rem; }
+.commentary-result { margin-top: .8rem; font-weight: 720; }
+.commentary-status { margin-top: 1rem; }
+.commentary-status button { margin-top: .5rem; }
+
+.commentary-innings + .commentary-innings { margin-top: 1.4rem; }
+.commentary-innings > header { padding: .7rem .85rem; border-radius: .65rem; background: var(--raised); }
+.commentary-innings h3 { font-size: 1rem; font-weight: 760; }
+.innings-highlights { margin: .75rem 0 .25rem; padding: .75rem .85rem; border: 1px solid var(--line); border-radius: .65rem; }
+.innings-highlights h4 { margin: 0; font-size: .95rem; }
+.innings-highlights p { margin-top: .25rem; color: var(--muted); font-size: .8rem; }
+.innings-highlights ul { padding-inline-start: 1.2rem; margin: .6rem 0 0; }
+.innings-highlights li { margin: .25rem 0; overflow-wrap: anywhere; }
+.commentary-innings > header p, .commentary-delivery > span {
+  color: var(--muted);
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.commentary-innings ol { list-style: none; margin: 0; padding: 0; }
+.commentary-innings > ol > li { padding: .85rem .2rem; border-bottom: 1px solid var(--line); }
+.commentary-innings > ol > li[data-wicket] .commentary-delivery strong { color: var(--red); }
+.commentary-innings > ol > li > p { margin-top: .25rem; color: var(--text); line-height: 1.55; overflow-wrap: anywhere; }

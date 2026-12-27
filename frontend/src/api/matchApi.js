@@ -18,3 +18,23 @@ export async function fetchScorecard(matchId, signal) {
   if (!response.ok) throw Error('Could not load the scorecard')
   return response.json()
 }
+
+export async function fetchCommentaryUpdates(matchId, signal, sequences = []) {
+  const query = sequences.length ? '?' + new URLSearchParams({ sequences: sequences.join(',') }) : ''
+  const response = await fetch('/api/matches/' + encodeURIComponent(matchId) + '/commentary' + query, { signal })
+  if (!response.ok) throw Error('Could not load commentary')
+  return (await response.json()).updates
+}
+
+export async function fetchCommentaryPage(matchId, cycle, before, signal) {
+  const query = before === null ? '' : '?' + new URLSearchParams({ before })
+  const response = await fetch('/api/matches/' + encodeURIComponent(matchId) + '/commentary/' + cycle + query, { signal })
+  if (!response.ok) throw Error('Could not load the match commentary.')
+  return response.json()
+}
+
+export async function fetchInningsSummaries(matchId, cycle, signal) {
+  const response = await fetch('/api/matches/' + encodeURIComponent(matchId) + '/commentary/' + cycle + '/summaries', { signal })
+  if (!response.ok) throw Error('Could not load innings highlights.')
+  return (await response.json()).summaries
+}

@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { createInterface } from 'node:readline'
 
 const child = spawn(process.execPath, ['--env-file-if-exists=backend/.env', 'backend/server.js', '--serve-web'], {
-  env: { ...process.env, PORT: '0', HOST: '127.0.0.1' },
+  env: { ...process.env, PORT: '0', HOST: '127.0.0.1', DEMO_PACE: 'fast' },
   stdio: ['ignore', 'pipe', 'inherit'],
   windowsHide: true
 })
@@ -65,6 +65,17 @@ try {
   const asset = (await home.text()).match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
   assert.ok(asset, 'The home page references a built JavaScript file')
   assert.match((await get(asset)).headers.get('cache-control'), /immutable/)
+  const missingPage = await fetch(origin + '/missing-match-page', {
+    headers: { Accept: 'text/html' }, signal: AbortSignal.timeout(5000)
+  })
+  assert.equal(missingPage.status, 404)
+  assert.match(missingPage.headers.get('content-type'), /text\/html/)
+  assert.ok((await missingPage.text()).includes(asset), 'The 404 document loads the built app')
+  const missingApi = await fetch(origin + '/api/missing-endpoint', {
+    headers: { Accept: 'text/html' }, signal: AbortSignal.timeout(5000)
+  })
+  assert.equal(missingApi.status, 404)
+  assert.deepEqual(await missingApi.json(), { error: 'API route not found.' })
   assert.deepEqual(await (await get('/api/health')).json(), { status: 'ok' })
   assert.deepEqual(await (await get('/api/ready')).json(), { status: 'ok' })
 

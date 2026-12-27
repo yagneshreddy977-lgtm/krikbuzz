@@ -4,6 +4,7 @@ import { once } from 'node:events'
 import WebSocket from 'ws'
 import { pool } from '../db/databasePool.js'
 import { advanceMatch, readBalls } from '../db/matchRepository.js'
+import { getDemoPacing } from '../services/cricket/demoPacing.js'
 import { attachMatchWebSocket } from '../websocket/matchWebSocket.js'
 
 if (process.env.NODE_ENV === 'production') throw Error('Use a development database')
@@ -29,23 +30,37 @@ async function waitForViewers(check) {
 
 try {
   await pool.query("INSERT INTO matches (id, team_a, team_b, overs) VALUES ($1, 'india', 'australia', 1)", [id])
+  const emptyCommentary = await fetch(url + '/' + id + '/commentary?since=0')
+  assert.equal(emptyCommentary.status, 200)
+  assert.deepEqual(await emptyCommentary.json(), { updates: [] })
+  const missingCommentary = await fetch(url + '/missing-' + id + '/commentary?since=0')
+  assert.equal(missingCommentary.status, 404)
+  assert.deepEqual(await missingCommentary.json(), { error: 'Match not found.' })
   await pool.query("INSERT INTO users (id, email, name, password_hash, role) VALUES ($1,$2,'Temporary admin','unused','admin')",
     [admin, admin + '@example.invalid'])
   const dot = match => ({ bowlerId: match.teams[match.innings.at(-1).number === 1 ? 1 : 0].playerIds[0] })
+  const pacing = getDemoPacing('realistic')
+  const ageLastDelivery = seconds => pool.query(
+    "UPDATE matches SET last_delivery_at = clock_timestamp() - $2 * interval '1 second' WHERE id=$1", [id, seconds])
   const simultaneous = await Promise.all([
     advanceMatch(id, { minimumDelay: 2000, outcome: dot }),
     advanceMatch(id, { minimumDelay: 2000, outcome: dot })
   ])
   assert.equal(simultaneous.filter(Boolean).length, 1)
   assert.equal(simultaneous.find(Boolean).seq, 1)
+  assert.equal(await advanceMatch(id, { pacing, outcome: dot }), null)
   await Promise.all(Array.from({ length: 4 }, () => advanceMatch(id, { outcome: dot })))
   for (const extraType of ['wide', 'no_ball']) {
     await advanceMatch(id, { outcome: match => ({ ...dot(match), extraType, extras: 1 }) })
   }
   await advanceMatch(id, { outcome: dot })
+  await ageLastDelivery(40)
+  assert.equal(await advanceMatch(id, { pacing, outcome: dot }), null)
   await advanceMatch(id, { outcome: match => ({ ...dot(match), batRuns: 2 }) })
   await Promise.all(Array.from({ length: 5 }, () => advanceMatch(id, { outcome: dot })))
   const finished = await readBalls(id, 0)
+  await ageLastDelivery(40)
+  assert.equal(await advanceMatch(id, { pacing, outcome: dot }), null)
   assert.deepEqual(finished.map(ball => ball.seq), Array.from({ length: 14 }, (_, index) => index + 1))
   assert.equal(finished[7].innings, 1)
   assert.equal(finished[8].innings, 2)
@@ -101,6 +116,14 @@ try {
   assert.deepEqual(older.balls.map(ball => ball.seq), [2, 1])
   assert.equal(older.nextBefore, null)
   assert.equal((await fetch(url + '/' + id + '/history/1/balls?before=-1')).status, 400)
+  const completedCommentary = await fetch(url + '/' + id + '/commentary/1').then(response => response.json())
+  assert.deepEqual(completedCommentary.balls, JSON.parse(JSON.stringify([...finished].reverse())))
+  assert.equal(completedCommentary.nextBefore, null)
+  const earlyCommentary = await fetch(url + '/' + id + '/commentary/1?before=3').then(response => response.json())
+  assert.deepEqual(earlyCommentary.balls.map(ball => ball.seq), [2, 1])
+  const selectedUpdates = await fetch(url + '/' + id + '/commentary?sequences=1,6').then(response => response.json())
+  assert.deepEqual(selectedUpdates.updates.map(item => [item.seq, item.commentary]), [[6, 'Wide'], [1, 'Dot ball']])
+  assert.equal((await fetch(url + '/' + id + '/commentary?sequences=1,0')).status, 400)
 
   for (let index = 0; index < 50; index++) {
     const viewer = { ready: false, deliveries: [] }
@@ -116,6 +139,21 @@ try {
     viewers.push(viewer)
   }
   await waitForViewers(viewer => viewer.ready)
+
+  const readPaths = [
+    url.replace('/matches', '/health'),
+    url,
+    url + '/' + id + '/balls?since=12',
+    url + '/' + id + '/leaderboard',
+    url + '/' + id + '/scorecard'
+  ]
+  const readBurst = Promise.allSettled(Array.from({ length: 120 }, async (_, index) => {
+    const start = performance.now()
+    const response = await fetch(readPaths[index % readPaths.length], { signal: AbortSignal.timeout(5000) })
+    assert.equal(response.status, 200)
+    await response.json()
+    return performance.now() - start
+  }))
 
   const adminResponse = await fetch(url + '/' + id + '/simulate', {
     method: 'POST', headers: { Authorization: 'Bearer ' + signToken(admin) }
@@ -137,8 +175,17 @@ try {
   for (const viewer of viewers) assert.deepEqual(viewer.deliveries.map(delivery => delivery.seq), [15, 16, 17])
   const slowest = Math.max(...viewers.flatMap(viewer => viewer.deliveries.map(delivery => delivery.delay)))
   assert.ok(slowest < 1000, `Slowest delivery took ${slowest} ms`)
+  const latencies = (await readBurst).map(result => {
+    if (result.status === 'rejected') throw result.reason
+    return result.value
+  }).sort((a, b) => a - b)
+  const p95 = Math.round(latencies[Math.ceil(latencies.length * .95) - 1])
+  console.log(`${latencies.length} concurrent API reads succeeded with a p95 of ${p95} ms.`)
   console.log(`50 WebSocket viewers received 3 saved balls each. Slowest receipt was ${slowest} ms.`)
-  console.log('Demo storage, illegal balls, concurrent writes, cursor replay, admin delivery and cycle rollover passed')
+  const liveCommentary = await fetch(url + '/' + id + '/commentary/2').then(response => response.json())
+  assert.deepEqual(liveCommentary.balls.map(delivery => [delivery.seq, delivery.cycle]), [[17, 2], [16, 2], [15, 2]])
+  assert.equal((await fetch(url + '/' + id + '/history/2/balls')).status, 404)
+  console.log('Demo storage, illegal balls, cursor replay, full commentary and cycle rollover passed')
 } finally {
   closeSockets()
   server.close()

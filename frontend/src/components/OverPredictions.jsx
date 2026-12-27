@@ -72,9 +72,14 @@ function PredictionPanel({ match, session }) {
       <div className="fan-panel-body">
         <h3>{upcoming ? `Innings ${upcoming.innings} · Over ${upcoming.over}` : 'Upcoming over'}</h3>
         {!data && !loadError && <p role="status">Loading predictions…</p>}
-        {loadError && <p role="status">Could not refresh predictions. Trying again on the next delivery.</p>}
+        {loadError && <>
+          <p role="status">{data ? 'Could not refresh predictions.' : 'Could not load predictions.'}</p>
+          <button type="button" className="secondary-button" onClick={() => setRefresh(value => value + 1)}>Try again</button>
+        </>}
         {submitError && <p role="alert">{submitError}</p>}
         {data && !upcoming && <p>Waiting for the next prediction window.</p>}
+        {upcoming?.innings === 1 && upcoming.over === 1 &&
+          <p>{match.result ? 'Opening over of the next match.' : 'Opening over of this match.'} Picks lock on the first delivery.</p>}
         {upcoming && <form onSubmit={submit}>
           <fieldset className="prediction-fieldset" disabled={!session || busy || Boolean(entry)}>
             <legend>Total runs in the over</legend>
@@ -101,13 +106,13 @@ function PredictionPanel({ match, session }) {
       <div className="fan-panel-body">
         <div className="directory-section-title">
           <h3>Match leaderboard</h3>
-          <div className="segment-control" aria-label="Leaderboard period">
+          <div className="segment-control" role="group" aria-label="Leaderboard period">
             <button type="button" aria-pressed={period === 'recent'} onClick={() => setPeriod('recent')}>Last 30 days</button>
             <button type="button" aria-pressed={period === 'all'} onClick={() => setPeriod('all')}>All time</button>
           </div>
         </div>
         <p>Earn 10 points for the correct range and 3 for an adjacent range.</p>
-        {data?.period !== period && data ? <p role="status">Loading this period…</p> :
+        {data?.period !== period && data ? <p role="status">{loadError ? 'Could not load rankings for this period.' : 'Loading this period…'}</p> :
           data?.leaderboard.length > 0 ? <ol className="fan-leaderboard">
           {data.leaderboard.map((fan, index) => <li key={fan.userId}>
             <span className="rank-pill"><span>{index + 1}</span><span className="avatar" aria-hidden="true">{initials(fan.name)}</span></span>

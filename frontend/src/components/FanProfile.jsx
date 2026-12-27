@@ -23,7 +23,7 @@ export function FanProfile({ session, onSignOut }) {
   const { name, email, role } = session.user
   return <section className="profile-sheet" aria-labelledby="profile-name">
     <div className="profile-heading">
-      <span className="avatar avatar-large">{initials(name)}</span>
+      <span className="avatar avatar-large" aria-hidden="true">{initials(name)}</span>
       <div><h1 id="profile-name">{name}</h1><p>{email}</p></div>
       <button type="button" className="secondary-button" onClick={onSignOut}>Sign out</button>
     </div>
@@ -31,7 +31,7 @@ export function FanProfile({ session, onSignOut }) {
       {Object.entries({ Predictions: 'picks', 'Correct picks': 'correct', Points: 'points' }).map(([label, field]) =>
         <div key={field}><dt>{label}</dt><dd>{data?.activity[field] ?? '—'}</dd></div>)}
     </dl>
-    <div className="profile-tabs" aria-label="Profile sections">
+    <div className="profile-tabs" role="group" aria-label="Profile sections">
       <button type="button" aria-pressed={tab === 'overview'} onClick={() => setTab('overview')}>Overview</button>
       <button type="button" aria-pressed={tab === 'predictions'} onClick={() => setTab('predictions')}>Predictions</button>
     </div>

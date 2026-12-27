@@ -1,85 +1,136 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AccountForm } from '../components/AccountForm.jsx'
-import { ConnectionStatus } from '../components/ConnectionStatus.jsx'
 import { DemoScoreboard } from '../components/DemoScoreboard.jsx'
 import { FanProfile } from '../components/FanProfile.jsx'
+import { BrandReveal } from '../components/BrandReveal.jsx'
+import { NotFoundPage } from '../components/NotFoundPage.jsx'
+import { PredictionNotifications } from '../components/PredictionNotifications.jsx'
+import { WinnerCelebrations } from '../components/WinnerCelebrations.jsx'
+import { readWinnerPicks, storeWinnerPick } from '../api/winnerPicks.js'
 import { initials, MatchDirectory, RosterDirectory } from '../components/CricketDirectory.jsx'
 import '../styles/directory.css'
 
 const sections = ['matches', 'fixtures', 'teams', 'players']
-const panes = ['scorecard', 'predictions', 'chat', 'archive']
+const panes = ['scorecard', 'predictions', 'chat', 'ask', 'commentary', 'archive']
+const pageNames = {
+  matches: 'Matches', fixtures: 'Fixtures', teams: 'Teams', players: 'Players',
+  match: 'Match overview', scorecard: 'Scorecard', predictions: 'Over predictions',
+  chat: 'Fan chat', ask: 'Ask the Match', commentary: 'Commentary', archive: 'Match archive', 'not-found': 'Page not found'
+}
 const validId = value => /^[a-z0-9-]{1,80}$/.test(value ?? '')
+const accountDestinations = ['predictions', 'chat']
+const appPath = () => ['/', '/index.html'].includes(window.location.pathname)
 
 function readRoute() {
-  const [page, item, pane] = window.location.hash.slice(1).split('/')
-  if (sections.includes(page)) return { page, item: validId(item) ? item : undefined }
-  if (page === 'match') return { page, matchId: validId(item) ? item : 'demo', pane: panes.includes(pane) ? pane : 'match' }
-  if (panes.includes(page)) return { page: 'match', matchId: 'demo', pane: page }
-  if (page === 'account') {
-    if (['predictions', 'chat'].includes(item)) return { page, destination: '#match/demo/' + item }
-    const destination = validId(item) && ['predictions', 'chat'].includes(pane) ? '#match/' + item + '/' + pane : null
-    return { page, destination }
+  if (!appPath()) return { page: 'not-found' }
+  const [page, item, pane, extra] = window.location.hash.slice(1).replace(/\/+$/, '').split('/')
+  if (extra !== undefined) return { page: 'not-found' }
+  if ((!page || page === 'main-content') && item === undefined) return { page: 'matches' }
+  if (sections.includes(page) && pane === undefined) {
+    if (item === undefined || (['teams', 'players'].includes(page) && validId(item))) return { page, item }
   }
-  return { page: 'matches' }
+  if (page === 'match' && (item === undefined || validId(item)) && (pane === undefined || panes.includes(pane))) {
+    return { page, matchId: item ?? 'demo', pane: pane ?? 'match' }
+  }
+  if (panes.includes(page) && item === undefined) return { page: 'match', matchId: 'demo', pane: page }
+  if (page === 'account') {
+    if (item === undefined) return { page }
+    if (accountDestinations.includes(item) && pane === undefined) return { page, destination: '#match/demo/' + item }
+    if (validId(item) && accountDestinations.includes(pane)) return { page, destination: '#match/' + item + '/' + pane }
+  }
+  return { page: 'not-found' }
 }
 
 export function MatchCentrePage() {
   const [route, setRoute] = useState(readRoute)
   const [session, setSession] = useState(null)
+  const [winnerPicks, setWinnerPicks] = useState(() => readWinnerPicks('guest'))
+  const winnerOwner = session?.user.id ?? 'guest'
+  const changeWinnerPick = useCallback((matchId, pick) => {
+    storeWinnerPick(winnerOwner, matchId, pick)
+    setWinnerPicks(current => ({ ...current, [matchId]: pick }))
+  }, [winnerOwner])
+  const [reveal, setReveal] = useState(() => route.page === 'matches' &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const main = useRef(null)
+  const moveFocus = useRef(false)
   useEffect(() => {
     function navigate() {
+      moveFocus.current = true
+      setReveal(false)
       setRoute(readRoute())
-      window.scrollTo(0, 0)
     }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
 
+  const finishBrandReveal = useCallback(() => setReveal(false), [])
+
   function changeSession(next) {
+    if (!next || !route.destination) moveFocus.current = true
+    const nextOwner = next?.user.id ?? 'guest'
+    if (nextOwner !== winnerOwner) setWinnerPicks(readWinnerPicks(nextOwner))
     setSession(next)
     if (next && route.destination) window.location.replace(route.destination)
   }
 
   const { page, item } = route
+  const brandTarget = page === 'match' ? '#match/' + route.matchId : '#matches'
+  const linkPrefix = appPath() ? '' : '/'
+  const pageName = page === 'account' ? (session ? 'Profile' : 'Account') : pageNames[route.pane ?? page]
+  useLayoutEffect(() => {
+    document.title = `${pageName} · Krikbuzz`
+    if (!moveFocus.current) return
+    moveFocus.current = false
+    window.scrollTo(0, 0)
+    main.current.focus({ preventScroll: true })
+  }, [route, pageName])
+
   return <>
     <a className="skip-link" href="#main-content" onClick={event => {
       event.preventDefault()
-      document.getElementById('main-content').focus()
+      main.current.focus()
     }}>Skip to content</a>
     <header className="site-header">
-      <a className="brand" href="#matches" aria-label="Cricbuzz home">
-        <span className="brand-mark" aria-hidden="true">C</span>
-        <span>Cricbuzz</span>
+      <a className="brand" href={linkPrefix + brandTarget}
+        aria-label={page === 'match' ? 'Krikbuzz match overview' : 'Krikbuzz home'}
+        onClick={event => {
+          if (linkPrefix || window.location.hash !== brandTarget || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          event.preventDefault()
+          window.scrollTo(0, 0)
+          main.current.focus({ preventScroll: true })
+        }}>
+        <span className="brand-mark" aria-hidden="true">K</span>
+        <span>Krikbuzz</span>
       </a>
       <nav aria-label="Main navigation">
-        {sections.map(section => <a key={section} href={'#' + section}
+        {sections.map(section => <a key={section} href={linkPrefix + '#' + section}
           aria-current={page === section || (page === 'match' && section === 'matches') ? 'page' : undefined}>
           {section[0].toUpperCase() + section.slice(1)}
         </a>)}
       </nav>
-      <a className="account-nav" href="#account" aria-current={page === 'account' ? 'page' : undefined}>
+      <a className="account-nav" href={linkPrefix + '#account'} aria-current={page === 'account' ? 'page' : undefined}>
         {session && <span className="avatar avatar-small" aria-hidden="true">{initials(session.user.name)}</span>}
         {session ? 'Profile' : 'Sign in'}
       </a>
     </header>
-    <main id="main-content" tabIndex={-1}>
+    <main id="main-content" ref={main} tabIndex={-1} aria-label={pageName}>
+      {page === 'not-found' && <NotFoundPage key={window.location.hash} />}
       {(page === 'matches' || page === 'fixtures') && <MatchDirectory fixturesOnly={page === 'fixtures'} />}
       {(page === 'teams' || page === 'players') && <RosterDirectory key={page} view={page} selected={item} />}
-      {page === 'match' && <DemoScoreboard key={route.matchId} matchId={route.matchId} session={session} view={route.pane} />}
+      {page === 'match' && <DemoScoreboard key={route.matchId} matchId={route.matchId} session={session} view={route.pane}
+        winnerPick={winnerPicks[route.matchId]} onWinnerPick={changeWinnerPick} />}
       {page === 'account' && (session ?
-        <FanProfile key={session.user.id} session={session} onSignOut={() => setSession(null)} /> :
+        <FanProfile key={session.user.id} session={session} onSignOut={() => changeSession(null)} /> :
         <section className="auth-sheet" aria-label="Fan account">
-          <div className="auth-intro"><a className="back-to-matches" href={route.destination ?? '#matches'}>← Go back</a>
-            <h1>Fan account</h1><p>Sign in to predict overs and join the conversation.</p></div>
-          <div className="account-card"><AccountForm session={session} onSessionChange={changeSession} /></div>
+          <div className="account-card">
+            <a className="back-to-matches" href={route.destination ?? '#matches'}>← Go back</a>
+            <AccountForm onSessionChange={changeSession} />
+          </div>
         </section>)}
-      <footer className="site-footer">
-        <span>Cricbuzz · Cricket simulation</span>
-        <details className="connection-details">
-          <summary>Connection status</summary>
-          <ConnectionStatus />
-        </details>
-      </footer>
     </main>
+    {session && <PredictionNotifications key={session.user.id} session={session} />}
+    <WinnerCelebrations key={winnerOwner} picks={winnerPicks} onPickChange={changeWinnerPick} />
+    {reveal && <BrandReveal onFinish={finishBrandReveal} />}
   </>
 }

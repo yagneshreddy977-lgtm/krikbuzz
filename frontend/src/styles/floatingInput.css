@@ -1,0 +1,46 @@
+/* From Uiverse.io by Maximinodotpy - https://uiverse.io/Maximinodotpy/thin-sheep-13
+   MIT License, Copyright (c) Maximinodotpy (Maxim Maeder) */
+.krik-floating {
+  position: relative;
+  margin: 1em 0;
+  max-width: 190px;
+  font-family: "Segoe UI", sans-serif;
+}
+.krik-floating input {
+  width: 100%;
+  padding: .8em;
+  border: 2px solid rgb(200, 200, 200);
+  outline: none;
+  background: transparent;
+  border-radius: 20px;
+  font-size: 100%;
+}
+.krik-floating label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: .8em;
+  margin-left: .5em;
+  font-size: 100%;
+  line-height: 1.35;
+  color: rgb(100, 100, 100);
+  pointer-events: none;
+  transition: transform .3s ease, margin .3s ease, padding .3s ease, background-color .3s ease;
+  transform-origin: left center;
+}
+.krik-floating input:is(:focus, :valid, :not(:placeholder-shown)) ~ label {
+  transform: translateY(-50%) scale(.9);
+  margin: 0 0 0 1.3em;
+  padding: .4em;
+  background: #e8e8e8;
+}
+.krik-floating input:is(:focus, :valid) {
+  border-color: rgb(150, 150, 200);
+}
+.krik-floating input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .krik-floating label { transition: none; }
+}

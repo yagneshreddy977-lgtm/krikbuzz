@@ -1,4 +1,4 @@
-# Cricbuzz
+# Krikbuzz
 
 Layer 16 of 16 · Local release verification
 
@@ -16,6 +16,18 @@ Open http://localhost:5173 to browse live simulated matches and upcoming
 fixtures. Each match has its own scoreboard and delivery stream. Use Teams
 and Players to find simulation squads. Sign in to open a profile with your
 prediction activity. Connection checks are in the footer.
+
+National flag graphics come from [flag-icons](https://flagicons.lipis.dev/).
+The asset license is in `frontend/public/flags/LICENSE`.
+
+The Match centre rotates daily through the four supplied Unsplash photos.
+Each background links to its source.
+
+- [Srinivas Silwer](https://unsplash.com/photos/wB2_lYjauVI)
+- [Aksh Yadav](https://unsplash.com/photos/bY4cqxp7vos)
+- [Khurshid Dustmurodov](https://unsplash.com/photos/zcLsFdzR5MI)
+- [Mudassir Ali](https://unsplash.com/photos/DvreeyPXQww)
+
 Ctrl+C stops the web servers. Run `npm run db:stop` before reinstalling dependencies.
 After a reboot run `npm run db:start` and `npm run dev` again.
 
@@ -33,8 +45,8 @@ numbered SQL file for future changes. The database checks roll back sample rows.
 - `npm run dev -w backend` runs Express alone.
 - `npm run dev -w frontend` runs Vite alone.
 
-Vite forwards /api requests to Express on port 3000. To change the port, copy
-backend/.env.example to backend/.env, edit PORT and restart both processes.
+Vite forwards /api requests to Express on port 3000. To change the port, set
+PORT in backend/.env and restart both processes.
 GET /api/health returns HTTP 200 with `{"status":"ok"}`.
 
 GET /api/ready returns 200 when the main tables are accessible and 503 otherwise.
@@ -121,10 +133,13 @@ examples.
 
 ## Always-live demo
 
-Starting Express starts the five-over `demo` match. Under normal local
-conditions the simulator saves a ball roughly every 2.4 seconds. At the end
-of a match it starts another cycle. The cycle, score and delivery sequence
-are saved together in PostgreSQL. Restarting Express resumes the saved state.
+Starting Express runs the five-over `demo` match. The default evaluation
+pace saves a ball about every 2.4 seconds. Set `DEMO_PACE=realistic` in
+`backend/.env` for a preview with 7 seconds between balls, 20 seconds
+between overs, and 50 seconds between innings or matches. Set
+`DEMO_PACE=fast` for the evaluation pace. Restart Express after changing
+this setting. PostgreSQL keeps the saved score, sequence and last delivery
+time through a restart. The simulator starts a new cycle after each match.
 
 | Route | Response |
 | --- | --- |
@@ -142,10 +157,38 @@ The browser loads the match and its recent deliveries once over HTTP. It
 keeps the last applied sequence in memory and uses that value when its
 socket reconnects. It ignores duplicate sequences and reconnects on a gap.
 
-The hub checks PostgreSQL every 150 ms per match with live viewers. It shares
-the result with all sockets watching that match. Replay reads in batches, so
-a reconnect does not load the entire match history into memory. Live fan-out
-is verified locally. Redis and deployed load testing are scheduled separately.
+After PostgreSQL commits a delivery, the hub forwards it to its local fans and
+publishes it to Redis if configured. Other instances forward the next sequence
+immediately. A gap triggers a shared database read for that room. Each hub also
+checks PostgreSQL every 400 ms in Redis mode or 150 ms in single-instance mode,
+so a lost notification can be recovered even if no further ball arrives.
+Replay reads PostgreSQL in batches. Fan chat uses the same Redis channel to
+refresh the public chat snapshot on each instance.
+
+### Run two instances with Redis
+
+Run Redis and migrate the shared PostgreSQL database first. Give both instances
+the same PostgreSQL connection, JWT secret, Redis URL and demo pace. In each
+PowerShell terminal, set `REDIS_URL` and a different `PORT`, then run `npm start`
+after building the frontend.
+
+```powershell
+$env:REDIS_URL = 'redis://127.0.0.1:6379'
+$env:PORT = '3000' # Use 3001 in the second terminal.
+npm start
+```
+
+`REDIS_MATCH_CHANNEL` defaults to `krikbuzz:match-updates:v1`. Use a distinct
+channel for each environment sharing a Redis server. A process configured with
+Redis waits for its subscription before listening. Set
+`DEMO_SIMULATOR_ENABLED=false` on a replica if another process owns the timer.
+If both replicas run it, PostgreSQL locks the match row and checks when the next
+delivery is due. A reverse proxy can route a reconnect to either replica.
+
+With `REDIS_URL` set, run `npm run redis:test` against a migrated development
+database. It starts two backend processes on free ports and tests 50 fans split
+between them. It checks the one-second delivery limit, a lost Redis notice and
+cross-instance replay before live play resumes.
 
 Run `npm run demo:test` on a migrated development database to verify that
 50 simultaneous viewers receive the same three saved deliveries within one
@@ -153,16 +196,67 @@ second each. Run `npm test` to check replay ordering and client reconnects.
 
 ## Predictions and chat
 
-Signed-in fans can predict the upcoming over once. The first delivery locks
+Signed-in fans can predict the opening over before a fixture or a new demo
+cycle starts, and can pick each upcoming over once. The first delivery locks
 the over, including wides and no-balls. An exact runs range earns 10 points
 and an adjacent range earns 3. The leaderboard totals points across demo cycles.
 
-The chat panel shows the newest 40 public messages and refreshes every two
-seconds while open. Signed-in fans can send up to five messages in ten seconds.
+Fan chat shares the match WebSocket. Viewers receive the latest 40 public
+messages when they connect and whenever chat changes. The send endpoint
+screens and saves messages before the hub broadcasts the update. Signed-in
+fans can send up to five messages in ten seconds.
 Admins can remove or restore a message and must enter a reason. The admin
 audit log records the account, action, reason and time.
 
 Run `npm run fan:test` against a migrated local database to verify these flows.
+
+## AI match features
+
+Run `npm run db:migrate`. To connect a model, set the following in
+`backend/.env` for local use or in the server environment when hosted.
+Restart Express after setting them and keep the key out of Git.
+
+| Setting | Value |
+| --- | --- |
+| `AI_API_KEY` | Your provider's API key. `OPENAI_API_KEY` also works. |
+| `AI_MODEL` | A chat model from that provider. |
+| `AI_BASE_URL` | The provider's OpenAI-compatible API base. Defaults to `https://api.openai.com/v1/`. |
+| `AI_FALLBACK_MODEL` | Optional second model on the same provider and project, for example `gemini-3.5-flash-lite` with Gemini. |
+
+Open the **Commentary** tab for the live delivery feed. New deliveries
+appear immediately with a factual line. The background worker saves the
+model's wording choices for common cricket outcomes in PostgreSQL. It
+uses those choices with each saved ball's facts, including after a
+restart or a provider rate limit.
+
+When an innings ends, **Innings highlights** appears above that innings in
+Commentary. The final score is always shown. The AI can choose two further
+highlights from batting totals, over totals, boundaries and extras computed
+from the saved deliveries. Scorecard highlights remain available while the
+model works or when the provider cannot respond. Completed match cycles keep
+their own highlights.
+
+`GET /api/matches/:id/commentary/:cycle/summaries` returns highlights for
+completed innings only. Run `npm run summaries:test` to verify both innings,
+live delivery during generation, and rejection of an invented highlight. The
+test uses a temporary PostgreSQL schema and a local model stub.
+
+Open **Ask the Match** to ask about the score, leaders, sixes, the last
+completed over, run rate, or the chase. Common questions use the scorecard
+directly. The model identifies the topic for other wording. Every answer
+uses a single saved scorecard snapshot and includes its delivery sequence.
+
+Chat rejects blocked messages with HTTP 422. With a configured model, chat
+returns HTTP 503 if the screening service cannot return a verdict. With no
+model configured, commentary and common scorecard questions use local rules,
+and chat uses a limited direct-abuse filter. The fan integration test uses a
+local mock provider and needs no API key.
+
+After a model returns HTTP 429, the backend honors its retry time. Chat, Ask
+the Match and commentary setup can use the configured fallback while the
+primary model cools down. Automatic innings summaries use the primary model
+and show scorecard highlights during its cooldown. Both models have their own
+provider limits. The live score continues if either quota is exhausted.
 
 ## Built application
 
@@ -181,12 +275,26 @@ and `npm run fan:test` for the functional checks. After building, run
 `npm run release:test` to serve the compiled application on an unused local
 port, check the fan endpoints and receive a live ball through the same server.
 
+## Deploy on Render
+
+Connect the Git repository in Render and create a Blueprint using `render.yaml`
+from the repository root. The Blueprint creates one web service and a private
+PostgreSQL database in Singapore. The web service builds the React app, applies
+database migrations on startup, and serves the site, API, and WebSocket from
+one HTTPS address. Render uses `/api/ready` to check the database connection.
+
+Enter `AI_API_KEY` in Render's secret field during setup. Render generates the
+JWT signing secret and supplies the private database URL. The submitted demo
+uses `DEMO_PACE=fast` for the evaluation delivery interval. Set it to
+`realistic` for the seven-second delivery pace. The free web service can sleep
+after 15 minutes without inbound traffic, and its database expires after 30
+days. See [Render's free-plan limits](https://render.com/docs/free).
+
 ## Check the connection
 
 Open http://localhost:3000/api/health to check Express directly.
 Open http://localhost:5173/api/health to check the same route through Vite.
-Both should return `{"status":"ok"}`. On the home page, click **Check again**
-to make a fresh request.
+Both should return `{"status":"ok"}`. Use `/api/ready` to check the database.
 
 If Vite reports another process for this project, stop the earlier preview
 with Ctrl+C in its terminal before running `npm run dev` again.

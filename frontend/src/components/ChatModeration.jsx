@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import { fanRequest } from '../api/fanApi.js'
 
-export function ChatModeration({ matchId, token, onChange, revision }) {
+export function ChatModeration({ matchId, token, revision }) {
   const [data, setData] = useState(null)
   const [selection, setSelection] = useState('')
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [refresh, setRefresh] = useState(0)
   const selected = data?.messages.find(message => message.messageId === selection)
 
   useEffect(() => {
@@ -18,7 +19,7 @@ export function ChatModeration({ matchId, token, onChange, revision }) {
       if (!controller.signal.aborted) setError(failure.message)
     })
     return () => controller.abort()
-  }, [matchId, token, revision])
+  }, [matchId, token, revision, refresh])
 
   async function submit(event) {
     event.preventDefault()
@@ -30,7 +31,7 @@ export function ChatModeration({ matchId, token, onChange, revision }) {
         token, body: { messageId: selection, reason, action: selected.removed ? 'restore' : 'remove' }
       })
       setReason('')
-      onChange()
+      setRefresh(value => value + 1)
     } catch (failure) {
       setError(failure.message)
     } finally {
@@ -41,7 +42,7 @@ export function ChatModeration({ matchId, token, onChange, revision }) {
   return <div className="fan-panel-body">
     <h3>Chat moderation</h3>
     {error && <p role="alert">{error}</p>}
-    <button type="button" onClick={onChange}>Refresh moderation</button>
+    <button type="button" onClick={() => setRefresh(value => value + 1)}>Refresh moderation</button>
     {data?.messages.length > 0 && <form onSubmit={submit}>
       <label>Message <select value={selection} onChange={event => setSelection(event.target.value)} required>
         <option value="">Choose a message</option>

@@ -1,3 +1,5 @@
+import { chatChanges } from '../websocket/chatChanges.js'
+
 export async function getChatModeration(req, res) {
   const { readChat } = await import('../db/chatRepository.js')
   const { readModerationLog } = await import('../db/moderationRepository.js')
@@ -16,5 +18,6 @@ export async function postChatModeration(req, res) {
   }
   const { moderateMessage } = await import('../db/moderationRepository.js')
   const { status, ...data } = await moderateMessage(req.params.id, req.user.id, { messageId, action, reason })
+  if (status === 200) chatChanges.emit('change', req.params.id)
   res.status(status).json(data)
 }

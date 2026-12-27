@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { connectMatchSocket } from '../src/api/matchSocket.js'
+import { connectMatchSocket, createMatchChatFeed } from '../src/api/matchSocket.js'
 
 test('reconnect with the last applied sequence and ignore duplicate or skipped events', { timeout: 3000 }, async t => {
   const pending = [Promise.withResolvers(), Promise.withResolvers(), Promise.withResolvers()]
@@ -22,11 +22,15 @@ test('reconnect with the last applied sequence and ignore duplicate or skipped e
   globalThis.window = { location: { href: 'https://example.com/' } }
   const seen = []
   const statuses = []
+  const chatFeed = createMatchChatFeed()
+  const chat = []
+  const unsubscribe = chatFeed.subscribe(() => chat.push(chatFeed.getSnapshot()))
   const stop = connectMatchSocket({
     matchId: 'demo', since: 10,
-    onBall: ball => seen.push(ball.seq), onStatus: status => statuses.push(status)
+    onBall: ball => seen.push(ball.seq), onChat: chatFeed.update, onStatus: status => statuses.push(status)
   })
   t.after(() => {
+    unsubscribe()
     stop()
     globalThis.WebSocket = originalSocket
     delete globalThis.window
@@ -36,6 +40,8 @@ test('reconnect with the last applied sequence and ignore duplicate or skipped e
   const first = await pending[0].promise
   assert.equal(first.url.href, 'wss://example.com/ws?matchId=demo&since=10')
   first.receive({ type: 'ready' })
+  first.receive({ type: 'chat', matchId: 'other', messages: [{ messageId: '20' }] })
+  first.receive({ type: 'chat', matchId: 'demo', messages: [{ messageId: '21' }] })
   first.receive(ball(11))
   first.close()
 
@@ -50,6 +56,8 @@ test('reconnect with the last applied sequence and ignore duplicate or skipped e
   third.receive(ball(13))
   third.receive(ball(14))
   third.receive({ type: 'ready' })
+  third.receive({ type: 'chat', matchId: 'demo', messages: [{ messageId: '22' }, { messageId: '21' }] })
   assert.deepEqual(seen, [11, 12, 13, 14])
   assert.deepEqual(statuses, ['connected', 'unavailable', 'unavailable', 'connected'])
+  assert.deepEqual(chat, [[{ messageId: '21' }], [{ messageId: '22' }, { messageId: '21' }]])
 })

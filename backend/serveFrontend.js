@@ -3,9 +3,10 @@ import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const build = new URL('../frontend/dist/', import.meta.url)
+const index = fileURLToPath(new URL('index.html', build))
 
 export function serveFrontend(app) {
-  if (!existsSync(new URL('index.html', build))) {
+  if (!existsSync(index)) {
     throw Error('Frontend build is missing. Run npm run build first.')
   }
 
@@ -20,4 +21,8 @@ export function serveFrontend(app) {
       response.setHeader('Cache-Control', 'no-cache')
     }
   }))
+  app.get(/.*/, (request, response, next) => {
+    if (request.path.startsWith('/assets/') || !request.get('Accept')?.includes('text/html')) return next()
+    response.status(404).sendFile(index, { headers: { 'Cache-Control': 'no-cache' } })
+  })
 }

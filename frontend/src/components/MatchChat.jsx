@@ -1,43 +1,20 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState, useSyncExternalStore } from 'react'
 import { fanRequest } from '../api/fanApi.js'
 import { ChatModeration } from './ChatModeration.jsx'
 
-export function MatchChat({ matchId, session }) {
+export function MatchChat({ matchId, session, chatFeed, connection }) {
   return <section className="fan-panel" aria-label="Match chat">
-    <ChatPanel matchId={matchId} session={session} key={session?.user.id ?? 'guest'} />
+    <ChatPanel matchId={matchId} session={session} chatFeed={chatFeed} connection={connection}
+      key={session?.user.id ?? 'guest'} />
   </section>
 }
 
-function ChatPanel({ matchId, session }) {
-  const [messages, setMessages] = useState(null)
+function ChatPanel({ matchId, session, chatFeed, connection }) {
+  const messages = useSyncExternalStore(chatFeed.subscribe, chatFeed.getSnapshot)
   const [message, setMessage] = useState('')
-  const [refreshError, setRefreshError] = useState(false)
   const [sendError, setSendError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [refresh, setRefresh] = useState(0)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    let timer
-    async function update() {
-      try {
-        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5500)])
-        const next = await fanRequest(matchId, 'chat', { signal })
-        if (controller.signal.aborted) return
-        setMessages(next.messages)
-        setRefreshError(false)
-      } catch {
-        if (!controller.signal.aborted) setRefreshError(true)
-      } finally {
-        if (!controller.signal.aborted) timer = setTimeout(update, 2000)
-      }
-    }
-    void update()
-    return () => {
-      controller.abort()
-      clearTimeout(timer)
-    }
-  }, [matchId, refresh])
+  const reconnecting = connection === 'unavailable'
 
   async function send(event) {
     event.preventDefault()
@@ -45,9 +22,10 @@ function ChatPanel({ matchId, session }) {
     setBusy(true)
     setSendError('')
     try {
-      await fanRequest(matchId, 'chat', { token: session.token, body: { message } })
+      await fanRequest(matchId, 'chat', {
+        token: session.token, body: { text: message }, signal: AbortSignal.timeout(8500)
+      })
       setMessage('')
-      setRefresh(value => value + 1)
     } catch (failure) {
       setSendError(failure.message)
     } finally {
@@ -59,20 +37,19 @@ function ChatPanel({ matchId, session }) {
     {session ? <form className="chat-form" onSubmit={send}>
       <label>Message <input value={message} onChange={event => setMessage(event.target.value)}
         maxLength={280} required readOnly={busy} /></label>
-      <button disabled={busy || !message.trim()}>Send</button>
+      <button disabled={busy || !message.trim()}>{busy ? 'Checking…' : 'Send'}</button>
     </form> : <a href={'#account/' + matchId + '/chat'} className="fan-link">Sign in to join the conversation</a>}
     {sendError && <p role="alert">{sendError}</p>}
-    {refreshError && <p role="status">Chat connection interrupted. Retrying…</p>}
-    {!messages && !refreshError && <p>Loading chat…</p>}
-    {messages?.length === 0 && <p>No messages yet.</p>}
-    {messages?.length > 0 && <ul className="chat-messages" aria-label="Latest chat messages">
-      {messages.map(item => <li key={item.messageId}>
+    {reconnecting && <p role="status">Chat connection interrupted. Reconnecting…</p>}
+    {!messages && !reconnecting && <p role="status">Loading chat…</p>}
+    {messages?.length === 0 && <p role="status">No messages yet.</p>}
+    <ul className="chat-messages" role="list" aria-label="Latest chat messages" aria-live="polite" aria-relevant="additions">
+      {messages?.map(item => <li key={item.messageId}>
         <span><strong>{item.name}</strong>{' '}
           <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time></span>
         <p>{item.body}</p>
       </li>)}
-    </ul>}
-    {session?.user.role === 'admin' && <ChatModeration matchId={matchId} token={session.token}
-      onChange={() => setRefresh(value => value + 1)} revision={refresh} />}
+    </ul>
+    {session?.user.role === 'admin' && <ChatModeration matchId={matchId} token={session.token} revision={messages} />}
   </div>
 }

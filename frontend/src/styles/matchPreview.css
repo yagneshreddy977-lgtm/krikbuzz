@@ -1,0 +1,213 @@
+:root {
+  --text: #14271d;
+  --muted: #4f6054;
+  --accent: #226346;
+  --button: #1b4d36;
+  --shadow: 0 6px 20px #122e2010;
+  --pitch-lime: #cdf789;
+}
+
+.site-header { background: #fff; color: #171717; border-color: #e0e0e0; }
+.brand-mark { background: #171717; color: #fff; }
+.site-header nav a, .account-nav { color: #333; }
+.site-header nav a[aria-current], .site-header nav a:hover, .account-nav:hover, .account-nav[aria-current] {
+  background: #f0f0f0;
+  color: #171717;
+}
+.account-nav, .account-nav:hover, .account-nav[aria-current] { border-color: #d4d4d4; }
+.site-header :focus-visible { outline-color: #171717; }
+.matches-hero :focus-visible { outline-color: var(--pitch-lime); }
+#root { min-height: 100svh; display: flex; flex-direction: column; }
+main { flex: 1; }
+
+.matches-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 35%);
+  align-items: center;
+  gap: clamp(1rem, 2.4vw, 2.25rem);
+  min-height: 31rem;
+  margin-bottom: clamp(1.5rem, 3.3vw, 2.55rem);
+  padding: clamp(1.5rem, 4vw, 3.25rem);
+  border-radius: 1.35rem;
+  background: linear-gradient(90deg, #141817e8, #141817b8 29%, #14181712 54%, #14181738),
+    var(--match-centre-photo) var(--match-centre-position) / cover no-repeat #141817;
+  color: #f4fbef;
+}
+.matches-intro { min-width: 0; max-width: min(23rem, 59%); text-shadow: 0 1px 5px #000d; }
+.matches-intro h1 {
+  max-width: 7ch;
+  margin: .65rem 0 1rem;
+  font-size: clamp(3rem, 6.25vw, 6rem);
+  font-weight: 850;
+  line-height: .88;
+  letter-spacing: -.077em;
+}
+.matches-intro h1 span { color: var(--pitch-lime); }
+.matches-intro > p:not(.hero-kicker):not(.hero-photo-credit) { color: #deeadf; font-size: 1rem; line-height: 1.45; }
+.hero-photo-credit { margin-top: .85rem; font-size: .75rem; color: #dce9d9; }
+.hero-photo-credit a { text-decoration: underline; text-underline-offset: .2em; }
+.hero-kicker, .featured-meta h2 {
+  font-size: .73rem;
+  font-weight: 750;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.hero-kicker { color: #dce9d9; }
+.hero-fixtures, .featured-action {
+  display: inline-flex;
+  align-items: center;
+  gap: .9rem;
+  min-height: 44px;
+  border-radius: .6rem;
+  padding: .55rem .8rem;
+  font-size: .875rem;
+  font-weight: 750;
+}
+.hero-fixtures { margin-top: 1.15rem; color: #f4fbef; border: 1px solid #91ad97; background: #141817e6; }
+.hero-fixtures:hover { background: #284936; }
+.featured-match {
+  --featured-line: #d1d1d1;
+  min-width: 0;
+  display: grid;
+  gap: .85rem;
+  padding: clamp(1rem, 2vw, 1.45rem);
+  border: 1px solid var(--featured-line);
+  border-radius: 1rem;
+  background: #fff;
+  color: #111;
+}
+.matches-hero .featured-match :focus-visible { outline-color: #111; }
+.featured-meta { display: flex; gap: .5rem; justify-content: space-between; align-items: center; }
+.featured-match .card-status, .featured-match .card-status[data-status="Live"] { background: #ededed; color: inherit; }
+.featured-match .card-status[data-status="Live"]::before { background: currentColor; }
+.featured-matchup { display: flex; align-items: center; flex-wrap: wrap; column-gap: .65rem; row-gap: .3rem; }
+.featured-matchup .team-faceoff { gap: .35rem; }
+.featured-matchup .team-mark { width: 1.75rem; }
+.featured-matchup .faceoff-vs { color: inherit; font-size: .7rem; }
+.featured-matchup p { font-size: .9rem; font-weight: 700; }
+.featured-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .5rem;
+  padding-block: .7rem;
+  border-block: 1px solid var(--featured-line);
+  font-variant-numeric: tabular-nums;
+}
+.featured-scoreline { display: grid; gap: .2rem; }
+.featured-scoreline strong { font-size: clamp(2.15rem, 4.2vw, 3.6rem); line-height: 1; letter-spacing: -.07em; white-space: nowrap; }
+.featured-scoreline > span, .featured-stats dt, .featured-placeholder { font-size: .78rem; }
+.featured-stats { display: grid; gap: .65rem; padding-left: .8rem; border-left: 1px solid var(--featured-line); }
+.featured-stats dd { font-size: 1rem; font-weight: 750; white-space: nowrap; }
+.featured-stats small { font-weight: 500; }
+.featured-action { justify-content: space-between; background: #ededed; }
+.featured-action:hover { background: #ddd; }
+.featured-controls, .featured-pagination { display: flex; align-items: center; gap: .4rem; }
+.featured-controls { justify-content: space-between; font-size: .8rem; }
+.featured-controls button {
+  min-width: 44px;
+  padding: .3rem .55rem;
+  background: transparent;
+  color: inherit;
+  border-color: var(--featured-line);
+}
+.featured-controls button:hover { background: #ededed; }
+.featured-pagination span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.matches-home .directory-notice { margin-bottom: .9rem; }
+.home-match-toolbar h2, .matches-home .fixtures-section h2 { font-size: clamp(1.55rem, 3vw, 2.15rem); }
+.home-match-toolbar { margin-bottom: 1rem; }
+.home-match-toolbar input { min-height: 44px; border-color: var(--line); border-radius: .6rem; }
+.home-match-toolbar .segment-control { padding: .18rem; }
+.home-match-toolbar .segment-control button { min-height: 44px; padding: .45rem .7rem; }
+.home-match-toolbar .segment-control button[aria-pressed="true"] { background: var(--button); color: #fff; }
+.match-card { border-top: 3px solid #a7c39e; }
+.match-card:hover, a.directory-card:hover { border-color: #598165; }
+.match-card-meta { padding: .8rem 1rem .5rem; }
+.match-card .card-status[data-status="Live"] { background: #e0f1d9; color: #235c36; }
+.match-card .card-status[data-status="Live"]::before { background: currentColor; }
+.match-card-body { gap: 0; padding: .15rem 1rem .6rem; }
+.match-card-team { grid-template-columns: auto minmax(0, 1fr) auto; gap: .6rem; min-height: 49px; }
+.match-card-team + .match-card-team { border-top: 1px solid var(--line); }
+.match-card-team .team-mark { width: 1.9rem; }
+.match-card-team[data-batting] > strong { color: var(--accent); }
+.match-team-score { font-size: 1.28rem; }
+.match-card-footer { background: var(--panel); padding: .7rem 1rem; }
+.match-card-footer strong { margin-left: auto; white-space: nowrap; }
+.matches-home .fixtures-section { margin-top: 2rem; }
+.fixtures-section .text-link { font-size: .85rem; }
+.fixture-row:hover { background: var(--raised); }
+
+.match-hero {
+  --banner-muted: #e5eee7;
+  color: #fff;
+  border-color: #243c30;
+  background-color: #162b21;
+  background-image: linear-gradient(90deg, #091b13f0, #091b13d4 38%, #091b1366 72%, #091b1326),
+    linear-gradient(0deg, #091b13dc, transparent 58%), url('/match-centre/lords-cricket-ground.jpg');
+  background-position: center, center, 54% 59%;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.match-hero :focus-visible { outline-color: var(--pitch-lime); }
+.match-hero .match-meta, .match-hero .match-context, .match-hero .hero-recent,
+.match-hero .hero-versus, .match-hero .faceoff-vs, .match-hero .winner-pick { color: var(--banner-muted); }
+.match-hero .match-context strong { color: #fff; }
+.match-hero .hero-score { background: var(--panel); color: var(--text); }
+.match-hero .match-status[data-state="Live"] { background: #d7edcf; color: #235c36; }
+.match-hero .innings-meter { background: #ffffff4d; }
+.match-hero .innings-meter > span { background: var(--pitch-lime); }
+.match-hero .hero-score .score-main > strong span { color: var(--accent); }
+.match-photo-credit {
+  margin-top: -.45rem;
+  padding: 0 clamp(1rem, 3.4vw, 2.4rem) .65rem;
+  text-align: right;
+  color: var(--banner-muted);
+  font-size: .72rem;
+  line-height: 1.4;
+}
+.match-photo-credit a { text-decoration: underline; text-underline-offset: .16em; }
+.ball-marker[data-outcome="boundary"] { background: var(--button); }
+.over-bar { background: #8caf96; }
+.prediction-callout { background: var(--panel); }
+
+@media (max-width: 51rem) {
+  .matches-hero {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    padding: clamp(.85rem, 3.5vw, 1.65rem);
+    gap: 1rem;
+    background-image: linear-gradient(90deg, #141817e0, #14181790 43%, #14181712 76%),
+      var(--match-centre-photo);
+    background-position: center, var(--match-centre-mobile-position);
+  }
+  .matches-intro { min-height: clamp(14.5rem, 66vw, 18rem); max-width: 54%; }
+  .matches-intro h1 { font-size: clamp(2rem, 8.3vw, 4.5rem); margin-bottom: .65rem; }
+  .matches-intro > p:not(.hero-kicker):not(.hero-photo-credit) { font-size: .9rem; }
+  .hero-fixtures { margin-top: .75rem; }
+  .featured-stats { grid-template-columns: repeat(2, auto); gap: .65rem; }
+  .featured-scoreline strong { font-size: clamp(2.1rem, 8vw, 3rem); }
+}
+
+@media (max-width: 42rem) {
+  .match-hero {
+    background-image: linear-gradient(180deg, #091b13eb, #091b13bd 32%, #091b1399 57%, #091b13ef),
+      url('/match-centre/lords-cricket-ground.jpg');
+    background-position: center, 64% 58%;
+  }
+  .match-hero .match-status[data-state="Live"] { padding: .13rem .4rem; }
+  .match-hero .delivery-countdown, .match-hero .delivery-countdown strong { color: var(--text); }
+  .match-photo-credit { text-align: left; }
+}
+
+@media (max-width: 35rem) {
+  .match-controls input { width: 100%; flex: 1 1 100%; }
+  .home-match-toolbar .segment-control { width: 100%; }
+  .home-match-toolbar .segment-control button { flex: 1; }
+  .match-hero .hero-score { padding: .6rem .7rem; }
+  .match-card-team .team-mark { width: 1.65rem; }
+}
+
+@media (forced-colors: active) {
+  .match-hero { background-image: none; }
+}

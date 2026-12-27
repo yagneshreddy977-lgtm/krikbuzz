@@ -32,6 +32,7 @@ test('replay stays ordered when another ball arrives during catch-up', async t =
   let delayReplay = true
   const server = createServer()
   const close = attachMatchWebSocket(server, {
+    readChat: null,
     getSequence: async id => id === 'demo' ? balls.length : null,
     readBatch: async (_id, since, through) => {
       if (since === 0 && delayReplay) {

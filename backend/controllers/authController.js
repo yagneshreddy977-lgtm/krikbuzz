@@ -32,6 +32,11 @@ export function getCurrentUser(req, res) {
   res.json({ user: req.user })
 }
 
+export async function getMyPredictionAwards(req, res) {
+  const { readRecentPredictionAwards } = await import('../db/predictionRepository.js')
+  res.json({ awards: await readRecentPredictionAwards(req.user.id) })
+}
+
 export async function getMyActivity(req, res) {
   const { pool } = await import('../db/databasePool.js')
   const { rows: [activity] } = await pool.query(`SELECT count(*)::int AS picks,

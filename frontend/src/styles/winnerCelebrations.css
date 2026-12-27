@@ -1,0 +1,80 @@
+.winner-celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  pointer-events: none;
+  background: #071d16a6;
+  animation: winner-celebration-life var(--celebration-time) linear both;
+}
+
+.winner-celebration-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.winner-celebration-confetti i {
+  position: absolute;
+  top: -1rem;
+  left: var(--x);
+  width: .43rem;
+  height: .74rem;
+  border-radius: 2px;
+  background: var(--color);
+  animation: winner-confetti-fall var(--fall-time) var(--start) cubic-bezier(.34, .07, .72, 1) both;
+}
+
+.winner-celebration-confetti i:nth-child(3n) { width: .55rem; height: .55rem; border-radius: 50%; }
+.winner-celebration-confetti i:nth-child(5n) { width: .28rem; height: .95rem; }
+
+.winner-celebration-card {
+  position: relative;
+  width: min(100%, 28rem);
+  display: grid;
+  justify-items: center;
+  gap: .65rem;
+  padding: clamp(1.5rem, 7vw, 2.8rem);
+  border-radius: 1.35rem;
+  border: 1px solid #bce9d390;
+  color: #fff;
+  text-align: center;
+  background: radial-gradient(ellipse at top, #247352, #122e24 72%);
+  box-shadow: 0 1rem 4rem #03140fb3;
+  animation: winner-card-in 380ms cubic-bezier(.23, 1, .38, 1) both;
+}
+
+.winner-celebration-star {
+  display: grid;
+  place-items: center;
+  width: 3.1rem;
+  height: 3.1rem;
+  margin-bottom: .35rem;
+  border-radius: 50%;
+  background: #ffe295;
+  color: #3c260e;
+  box-shadow: 0 0 0 .4rem #ffe2952b;
+  font-size: 1.55rem;
+}
+
+.winner-celebration-card strong { font-size: clamp(1.45rem, 6vw, 2rem); line-height: 1.1; }
+.winner-celebration-card p { color: #e1eee7; font-size: .95rem; }
+
+@keyframes winner-celebration-life {
+  0%, 100% { opacity: 0; }
+  8%, 86% { opacity: 1; }
+}
+@keyframes winner-card-in {
+  from { transform: translateY(1rem) scale(.92); }
+  to { transform: none; }
+}
+@keyframes winner-confetti-fall {
+  to { transform: translate(var(--drift), calc(100dvh + 2rem)) rotate(var(--spin)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winner-celebration, .winner-celebration-card { animation: none; }
+  .winner-celebration-confetti { display: none; }
+}

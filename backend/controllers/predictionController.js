@@ -21,7 +21,8 @@ export async function getFanPredictions(req, res) {
 
 export async function postPrediction(req, res) {
   const { cycle, innings, over, bucket } = req.body ?? {}
-  if (![cycle, over].every(number => Number.isSafeInteger(number) && number > 0)
+  if ((cycle !== undefined && (!Number.isSafeInteger(cycle) || cycle < 1))
+    || !Number.isSafeInteger(over) || over < 1
     || ![1, 2].includes(innings) || !buckets.includes(bucket)) {
     return res.status(400).json({ error: 'Choose a valid over and runs range.' })
   }

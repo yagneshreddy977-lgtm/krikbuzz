@@ -1,6 +1,10 @@
 import { WebSocket, WebSocketServer } from 'ws'
+import { ballChanges } from './ballChanges.js'
+import { chatChanges } from './chatChanges.js'
 
 const checkInterval = 150
+const redisCheckInterval = 400
+const chatCheckInterval = 5000
 const heartbeatInterval = 25_000
 const bufferLimit = 1024 * 1024
 
@@ -14,8 +18,13 @@ async function readBallBatch(matchId, since, through) {
   return repository.readBallBatch(matchId, since, through)
 }
 
+async function readChatMessages(matchId) {
+  const repository = await import('../db/chatRepository.js')
+  return repository.readChat(matchId)
+}
+
 export function attachMatchWebSocket(server, {
-  getSequence = getMatchSequence, readBatch = readBallBatch
+  getSequence = getMatchSequence, readBatch = readBallBatch, readChat = readChatMessages, matchBus = null
 } = {}) {
   const hub = new WebSocketServer({ noServer: true, maxPayload: 1024 })
   const rooms = new Map()
@@ -42,7 +51,10 @@ export function attachMatchWebSocket(server, {
     let room = rooms.get(matchId)
     const existingRoom = Boolean(room)
     if (!room) {
-      room = { matchId, tail: null, pumping: false, clients: new Set() }
+      room = {
+        matchId, tail: null, pumping: false, needsRead: false, clients: new Set(),
+        chatSnapshot: null, chatDirty: false, chatPumping: false
+      }
       room.ready = getSequence(matchId).then(seq => { room.tail = seq })
       rooms.set(matchId, room)
     }
@@ -68,24 +80,90 @@ export function attachMatchWebSocket(server, {
           if (!sendBall(peer, ball, JSON.stringify(ball))) return
         }
       }
-      if (send(peer, JSON.stringify({ type: 'ready', seq: peer.seq }))) peer.live = true
+      if (!send(peer, JSON.stringify({ type: 'ready', seq: peer.seq }))) return
+      peer.live = true
+      if (room.chatSnapshot) sendChat(peer, room.chatSnapshot)
+      if (!room.chatSnapshot && !room.chatPumping) chatChanged(matchId)
     } catch {
       ws.close(1011, 'Match temporarily unavailable')
     }
   }
 
+  function publishChatChange(matchId) {
+    chatChanged(matchId)
+    matchBus?.publish({ type: 'chat', matchId })
+  }
+
+  function sendChat(peer, snapshot) {
+    if (peer.chatSnapshot === snapshot) return
+    if (send(peer, snapshot)) peer.chatSnapshot = snapshot
+  }
+
+  function chatChanged(matchId) {
+    const room = rooms.get(matchId)
+    if (!room || !readChat) return
+    room.chatDirty = true
+    void fanOutChat(room)
+  }
+
+  async function fanOutChat(room) {
+    if (!room.chatDirty || room.chatPumping || ![...room.clients].some(peer => peer.live)) return
+    room.chatDirty = false
+    room.chatPumping = true
+    try {
+      // One public snapshot per room also reconciles moderated messages and reconnects.
+      const messages = await readChat(room.matchId)
+      if (!messages) return
+      room.chatSnapshot = JSON.stringify({ type: 'chat', matchId: room.matchId, messages })
+      for (const peer of room.clients) {
+        if (peer.live) sendChat(peer, room.chatSnapshot)
+      }
+    } catch {
+      // Retry a failed chat read on the next tick without interrupting scores.
+      room.chatDirty = true
+    } finally {
+      room.chatPumping = false
+    }
+  }
+
+  function forward(room, ball) {
+    if (ball.seq <= room.tail) return
+    if (ball.seq !== room.tail + 1) throw Error('Noncontiguous deliveries')
+    const message = JSON.stringify(ball)
+    room.tail = ball.seq
+    for (const peer of room.clients) {
+      if (peer.live && ball.seq > peer.seq) sendBall(peer, ball, message)
+    }
+  }
+
+  function receiveBall(ball) {
+    const room = rooms.get(ball.matchId)
+    if (!room || room.tail === null || ball.seq <= room.tail) return
+    if (ball.seq === room.tail + 1) forward(room, ball)
+    else readMissingBalls(room)
+  }
+
+  function publishBall(ball) {
+    receiveBall(ball)
+    matchBus?.publish(ball)
+  }
+
+  function readMissingBalls(room) {
+    if (room.tail === null) return
+    room.needsRead = true
+    if (!room.pumping) void fanOut(room)
+  }
+
   async function fanOut(room) {
-    if (room.pumping || room.tail === null || ![...room.clients].some(peer => peer.live)) return
     room.pumping = true
     try {
-      // All live viewers of a match share this database read.
-      const balls = await readBatch(room.matchId, room.tail, Number.MAX_SAFE_INTEGER)
-      for (const ball of balls) {
-        const message = JSON.stringify(ball)
-        room.tail = ball.seq
-        for (const peer of room.clients) {
-          if (peer.live && ball.seq > peer.seq) sendBall(peer, ball, message)
-        }
+      // All live viewers of a match share the same reconciliation read.
+      while (room.needsRead && room.clients.size) {
+        room.needsRead = false
+        const balls = await readBatch(room.matchId, room.tail, Number.MAX_SAFE_INTEGER)
+        for (const ball of balls) forward(room, ball)
+        // Continue until caught up if PostgreSQL returned a batch.
+        if (balls.length) room.needsRead = true
       }
     } catch {
       for (const peer of room.clients) peer.ws.close(1011, 'Match temporarily unavailable')
@@ -94,9 +172,15 @@ export function attachMatchWebSocket(server, {
     }
   }
 
-  const publisher = setInterval(() => {
-    for (const room of rooms.values()) void fanOut(room)
-  }, checkInterval)
+  const reconciliation = setInterval(() => {
+    for (const room of rooms.values()) {
+      readMissingBalls(room)
+      void fanOutChat(room)
+    }
+  }, matchBus ? redisCheckInterval : checkInterval)
+  const chatReconciliation = matchBus && setInterval(() => {
+    for (const matchId of rooms.keys()) chatChanged(matchId)
+  }, chatCheckInterval)
   const heartbeat = setInterval(() => {
     for (const room of rooms.values()) {
       for (const peer of room.clients) {
@@ -111,14 +195,24 @@ export function attachMatchWebSocket(server, {
 
   function close() {
     server.off('close', close)
-    clearInterval(publisher)
+    clearInterval(reconciliation)
+    clearInterval(chatReconciliation)
     clearInterval(heartbeat)
+    ballChanges.off('ball', publishBall)
+    chatChanges.off('change', publishChatChange)
+    unsubscribe?.()
     server.off('upgrade', upgrade)
     for (const ws of hub.clients) ws.terminate()
     hub.close()
   }
 
+  const unsubscribe = matchBus?.onMessage(event => {
+    if (event.type === 'ball') receiveBall(event)
+    else if (event.type === 'chat') chatChanged(event.matchId)
+  })
   server.on('upgrade', upgrade)
+  ballChanges.on('ball', publishBall)
+  chatChanges.on('change', publishChatChange)
   server.once('close', close)
   return close
 }
@@ -139,6 +233,11 @@ function send(peer, message) {
 }
 
 function sendBall(peer, ball, message) {
+  if (ball.seq !== peer.seq + 1) {
+    peer.live = false
+    peer.ws.close(1011, 'Delivery history unavailable')
+    return false
+  }
   if (!send(peer, message)) return false
   peer.seq = ball.seq
   return true

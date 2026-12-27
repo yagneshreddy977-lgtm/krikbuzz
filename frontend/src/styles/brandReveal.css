@@ -1,0 +1,171 @@
+.brand-reveal {
+  --reveal-orange: #ff6819;
+  --reveal-ink: #171717;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  animation: brand-reveal-life var(--reveal-duration) linear both;
+}
+
+.brand-reveal-stage {
+  position: relative;
+  width: min(90vw, 42rem);
+  height: clamp(12rem, 48vw, 22rem);
+  color: var(--reveal-orange);
+}
+
+.brand-reveal-crease {
+  position: absolute;
+  left: 61%;
+  top: 66%;
+  width: 17%;
+  height: 1px;
+  background: currentColor;
+  transform: translateX(-50%);
+  animation: brand-reveal-crease var(--reveal-duration) linear both;
+}
+
+.brand-reveal-wicket, .brand-reveal-mark-wicket {
+  display: flex;
+  justify-content: space-between;
+  width: 2rem;
+  height: 3.25rem;
+}
+
+.brand-reveal-wicket > i, .brand-reveal-mark-wicket > i {
+  width: 19%;
+  height: 100%;
+  border: 2px solid currentColor;
+  border-radius: .25rem;
+}
+
+.brand-reveal-wicket {
+  position: absolute;
+  left: 61%;
+  bottom: 34%;
+  transform-origin: 50% 100%;
+  animation: brand-reveal-wicket var(--reveal-duration) ease-out both;
+}
+
+.brand-reveal-ball, .brand-reveal-mark-ball {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+}
+.brand-reveal-ball::before, .brand-reveal-mark-ball::before {
+  content: '';
+  position: absolute;
+  inset: 6% 30%;
+  border-inline: max(1px, .12em) solid #fff;
+  border-radius: 50%;
+  transform: rotate(34deg);
+}
+.brand-reveal-ball {
+  z-index: 1;
+  width: clamp(1.15rem, 4vw, 1.8rem);
+  animation: brand-reveal-delivery var(--reveal-duration) linear both;
+}
+
+.brand-reveal-impact {
+  position: absolute;
+  left: 61%;
+  top: 55%;
+  width: 2.8rem;
+  aspect-ratio: 1;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  animation: brand-reveal-impact var(--reveal-duration) ease-out both;
+}
+
+.brand-reveal-wordmark {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(.75rem, 3.5vw, 1.8rem);
+  white-space: nowrap;
+}
+
+.brand-reveal-mark {
+  position: relative;
+  flex: 0 0 auto;
+  width: clamp(3.4rem, 18vw, 8.5rem);
+  aspect-ratio: 1;
+  color: var(--reveal-orange);
+  animation: brand-reveal-mark var(--reveal-duration) cubic-bezier(.25,.65,.28,1) both;
+}
+.brand-reveal-mark::before {
+  content: '';
+  position: absolute;
+  inset: 30% 7% 1% 8%;
+  border: clamp(.17rem, .7vw, .45rem) solid currentColor;
+  transform: skew(-12deg, 8deg) rotate(-10deg);
+}
+.brand-reveal-mark-wicket {
+  position: absolute;
+  left: 23%;
+  top: 0;
+  width: 57%;
+  height: 50%;
+  transform: rotate(5deg);
+}
+.brand-reveal-mark-wicket > i:first-child { transform: translateY(.1em) rotate(-12deg); }
+.brand-reveal-mark-wicket > i:last-child { transform: translateY(.14em) rotate(11deg); }
+.brand-reveal-mark-ball { top: 39%; left: 23%; width: 54%; }
+
+.brand-reveal-name {
+  color: var(--reveal-ink);
+  font-size: clamp(2.2rem, 10vw, 5.4rem);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -.072em;
+  line-height: 1;
+  animation: brand-reveal-name var(--reveal-duration) cubic-bezier(.25,.65,.28,1) both;
+}
+
+@keyframes brand-reveal-life {
+  0%, 91% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes brand-reveal-crease {
+  0% { opacity: 0; }
+  12%, 42% { opacity: .32; }
+  53%, 100% { opacity: 0; }
+}
+@keyframes brand-reveal-wicket {
+  0% { opacity: 0; transform: translate(-50%, 8%); }
+  12%, 40% { opacity: 1; transform: translate(-50%, 0); }
+  48% { opacity: .75; transform: translate(-25%,-21%) rotate(27deg); }
+  53%, 100% { opacity: 0; transform: translate(4%,-24%) rotate(46deg); }
+}
+@keyframes brand-reveal-delivery {
+  0%, 6% { opacity: 0; left: 6%; top: 29%; transform: translate(-50%,-50%) rotate(-200deg); }
+  12% { opacity: 1; left: 18%; top: 36%; }
+  28% { opacity: 1; left: 38%; top: 67%; transform: translate(-50%,-50%) rotate(12deg); }
+  41% { opacity: 1; left: 61%; top: 55%; transform: translate(-50%,-50%) rotate(215deg); }
+  52%, 100% { opacity: 0; left: 77%; top: 31%; transform: translate(-50%,-50%) scale(.75) rotate(330deg); }
+}
+@keyframes brand-reveal-impact {
+  0%, 40% { opacity: 0; transform: translate(-50%,-50%) scale(.45); }
+  44% { opacity: .75; }
+  55%, 100% { opacity: 0; transform: translate(-50%,-50%) scale(2); }
+}
+@keyframes brand-reveal-mark {
+  0%, 48% { opacity: 0; transform: translateX(24%) scale(.84) rotate(7deg); }
+  66%, 100% { opacity: 1; transform: none; }
+}
+@keyframes brand-reveal-name {
+  0%, 54% { opacity: 0; transform: translateX(-.7rem); clip-path: inset(0 100% 0 0); }
+  71%, 100% { opacity: 1; transform: none; clip-path: inset(0 -6% 0 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-reveal, .brand-reveal-mark, .brand-reveal-name { animation: none; }
+  .brand-reveal-crease, .brand-reveal-ball, .brand-reveal-wicket, .brand-reveal-impact { display: none; }
+}

@@ -1,4 +1,20 @@
-export function connectMatchSocket({ matchId, since, onBall, onStatus }) {
+export function createMatchChatFeed() {
+  let messages = null
+  const listeners = new Set()
+  return {
+    getSnapshot: () => messages,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    update(next) {
+      messages = next
+      for (const listener of listeners) listener()
+    }
+  }
+}
+
+export function connectMatchSocket({ matchId, since, onBall, onChat, onStatus }) {
   let lastSeq = since
   let delay = 250
   let socket
@@ -28,7 +44,12 @@ export function connectMatchSocket({ matchId, since, onBall, onStatus }) {
         onStatus('connected')
         return
       }
-      if (event?.type !== 'ball' || event.matchId !== matchId || !Number.isSafeInteger(event.seq)) return
+      if (event?.matchId !== matchId) return
+      if (event.type === 'chat' && Array.isArray(event.messages)) {
+        onChat?.(event.messages)
+        return
+      }
+      if (event.type !== 'ball' || !Number.isSafeInteger(event.seq)) return
       if (event.seq <= lastSeq) return
       if (event.seq !== lastSeq + 1) {
         connection.close()

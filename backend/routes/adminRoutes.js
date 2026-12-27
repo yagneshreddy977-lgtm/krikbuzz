@@ -2,7 +2,8 @@ import { Router } from 'express'
 import { getAdminStatus } from '../controllers/adminController.js'
 import { requireUser, requireAdmin } from '../middlewares/authMiddleware.js'
 import { preventCaching } from '../middlewares/preventCaching.js'
+import { registerApiRoute } from './registerApiRoute.js'
 
 export const adminRoutes = Router()
 
-adminRoutes.get('/status', requireUser, requireAdmin, preventCaching, getAdminStatus)
+registerApiRoute(adminRoutes, '/status', { get: [requireUser, requireAdmin, preventCaching, getAdminStatus] })

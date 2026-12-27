@@ -30,8 +30,8 @@ function HistoryPanel({ match }) {
   return <div className="fan-panel-body">
     {error && <div role="status"><p>Could not refresh match history.</p>
       <button onClick={() => setRetry(value => value + 1)}>Try again</button></div>}
-    {!history && !error && <p>Loading match history…</p>}
-    {history?.length === 0 && <p>No completed matches yet.</p>}
+    {!history && !error && <p role="status">Loading match history…</p>}
+    {history?.length === 0 && <p role="status">No completed matches yet.</p>}
     {history?.length > 0 && <ol className="match-history">
       {history.map(game => <li key={game.cycle}>
         <h3>Match {game.cycle} · {describeResult(game, teamName)}</h3>
