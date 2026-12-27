@@ -1,6 +1,8 @@
 # Krikbuzz
 
-Layer 16 of 16 · Local release verification
+Live scores, ball-by-ball commentary and fan predictions for simulated cricket.
+
+[Live demo](https://krikbuzz-et5d.onrender.com/) · [Architecture](ARCHITECTURE.md)
 
 Use Node.js 24 and npm. On Windows x64, run these commands from the project root.
 
@@ -15,7 +17,7 @@ npm run dev
 Open http://localhost:5173 to browse live simulated matches and upcoming
 fixtures. Each match has its own scoreboard and delivery stream. Use Teams
 and Players to find simulation squads. Sign in to open a profile with your
-prediction activity. Connection checks are in the footer.
+prediction activity. Use `/api/ready` to check the database connection.
 
 National flag graphics come from [flag-icons](https://flagicons.lipis.dev/).
 The asset license is in `frontend/public/flags/LICENSE`.
