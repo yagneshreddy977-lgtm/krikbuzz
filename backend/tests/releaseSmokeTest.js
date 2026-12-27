@@ -62,9 +62,15 @@ try {
   }
   const home = await get('/')
   assert.match(home.headers.get('cache-control'), /no-cache/)
-  const asset = (await home.text()).match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
+  const html = await home.text()
+  const asset = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
   assert.ok(asset, 'The home page references a built JavaScript file')
   assert.match((await get(asset)).headers.get('cache-control'), /immutable/)
+  const photos = [...html.matchAll(/rel="preload" as="image" type="image\/webp" href="([^"]+)" media="[^"]+" fetchpriority="high"/g)]
+  assert.equal(photos.length, 2, 'The initial HTML advertises both responsive hero variants')
+  assert.ok(photos.some(([, photo]) => photo.endsWith('-mobile.webp')))
+  assert.ok(photos.some(([, photo]) => photo.endsWith('-wide.webp')))
+  for (const [, photo] of photos) assert.match((await get(photo)).headers.get('content-type'), /image\/webp/)
   const missingPage = await fetch(origin + '/missing-match-page', {
     headers: { Accept: 'text/html' }, signal: AbortSignal.timeout(5000)
   })

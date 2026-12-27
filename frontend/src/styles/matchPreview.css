@@ -21,6 +21,9 @@
 main { flex: 1; }
 
 .matches-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(17rem, 35%);
   align-items: center;
@@ -29,9 +32,16 @@ main { flex: 1; }
   margin-bottom: clamp(1.5rem, 3.3vw, 2.55rem);
   padding: clamp(1.5rem, 4vw, 3.25rem);
   border-radius: 1.35rem;
-  background: linear-gradient(90deg, #141817e8, #141817b8 29%, #14181712 54%, #14181738),
-    var(--match-centre-photo) var(--match-centre-position) / cover no-repeat #141817;
+  background: #141817;
   color: #f4fbef;
+}
+.matches-hero-photo, .matches-hero::before { position: absolute; inset: 0; pointer-events: none; }
+.matches-hero-photo { z-index: -2; }
+.matches-hero-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--match-centre-position); }
+.matches-hero::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(90deg, #141817e8, #141817b8 29%, #14181712 54%, #14181738);
 }
 .matches-intro { min-width: 0; max-width: min(23rem, 59%); text-shadow: 0 1px 5px #000d; }
 .matches-intro h1 {
@@ -138,49 +148,15 @@ main { flex: 1; }
 .fixtures-section .text-link { font-size: .85rem; }
 .fixture-row:hover { background: var(--raised); }
 
-.match-hero {
-  --banner-muted: #e5eee7;
-  color: #fff;
-  border-color: #243c30;
-  background-color: #162b21;
-  background-image: linear-gradient(90deg, #091b13f0, #091b13d4 38%, #091b1366 72%, #091b1326),
-    linear-gradient(0deg, #091b13dc, transparent 58%), url('/match-centre/lords-cricket-ground.jpg');
-  background-position: center, center, 54% 59%;
-  background-size: cover;
-  background-repeat: no-repeat;
-}
-.match-hero :focus-visible { outline-color: var(--pitch-lime); }
-.match-hero .match-meta, .match-hero .match-context, .match-hero .hero-recent,
-.match-hero .hero-versus, .match-hero .faceoff-vs, .match-hero .winner-pick { color: var(--banner-muted); }
-.match-hero .match-context strong { color: #fff; }
-.match-hero .hero-score { background: var(--panel); color: var(--text); }
-.match-hero .match-status[data-state="Live"] { background: #d7edcf; color: #235c36; }
-.match-hero .innings-meter { background: #ffffff4d; }
-.match-hero .innings-meter > span { background: var(--pitch-lime); }
-.match-hero .hero-score .score-main > strong span { color: var(--accent); }
-.match-photo-credit {
-  margin-top: -.45rem;
-  padding: 0 clamp(1rem, 3.4vw, 2.4rem) .65rem;
-  text-align: right;
-  color: var(--banner-muted);
-  font-size: .72rem;
-  line-height: 1.4;
-}
-.match-photo-credit a { text-decoration: underline; text-underline-offset: .16em; }
-.ball-marker[data-outcome="boundary"] { background: var(--button); }
-.over-bar { background: #8caf96; }
-.prediction-callout { background: var(--panel); }
-
 @media (max-width: 51rem) {
   .matches-hero {
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;
     padding: clamp(.85rem, 3.5vw, 1.65rem);
     gap: 1rem;
-    background-image: linear-gradient(90deg, #141817e0, #14181790 43%, #14181712 76%),
-      var(--match-centre-photo);
-    background-position: center, var(--match-centre-mobile-position);
   }
+  .matches-hero::before { background: linear-gradient(90deg, #141817e0, #14181790 43%, #14181712 76%); }
+  .matches-hero-photo img { object-position: var(--match-centre-mobile-position); }
   .matches-intro { min-height: clamp(14.5rem, 66vw, 18rem); max-width: 54%; }
   .matches-intro h1 { font-size: clamp(2rem, 8.3vw, 4.5rem); margin-bottom: .65rem; }
   .matches-intro > p:not(.hero-kicker):not(.hero-photo-credit) { font-size: .9rem; }
@@ -189,25 +165,9 @@ main { flex: 1; }
   .featured-scoreline strong { font-size: clamp(2.1rem, 8vw, 3rem); }
 }
 
-@media (max-width: 42rem) {
-  .match-hero {
-    background-image: linear-gradient(180deg, #091b13eb, #091b13bd 32%, #091b1399 57%, #091b13ef),
-      url('/match-centre/lords-cricket-ground.jpg');
-    background-position: center, 64% 58%;
-  }
-  .match-hero .match-status[data-state="Live"] { padding: .13rem .4rem; }
-  .match-hero .delivery-countdown, .match-hero .delivery-countdown strong { color: var(--text); }
-  .match-photo-credit { text-align: left; }
-}
-
 @media (max-width: 35rem) {
   .match-controls input { width: 100%; flex: 1 1 100%; }
   .home-match-toolbar .segment-control { width: 100%; }
   .home-match-toolbar .segment-control button { flex: 1; }
-  .match-hero .hero-score { padding: .6rem .7rem; }
   .match-card-team .team-mark { width: 1.65rem; }
-}
-
-@media (forced-colors: active) {
-  .match-hero { background-image: none; }
 }

@@ -246,3 +246,55 @@
   .quick-detail .ball-strip { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .innings-meter > span { transition: none; } }
+
+.match-hero {
+  --banner-muted: #e5eee7;
+  color: #fff;
+  border-color: #243c30;
+  background-color: #162b21;
+  background-image: linear-gradient(90deg, #091b13f0, #091b13d4 38%, #091b1366 72%, #091b1326),
+    linear-gradient(0deg, #091b13dc, transparent 58%), url('/match-centre/lords-cricket-ground.jpg');
+  background-position: center, center, 54% 59%;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.match-hero :focus-visible { outline-color: var(--pitch-lime); }
+.match-hero .match-meta, .match-hero .match-context, .match-hero .hero-recent,
+.match-hero .hero-versus, .match-hero .faceoff-vs, .match-hero .winner-pick { color: var(--banner-muted); }
+.match-hero .match-context strong { color: #fff; }
+.match-hero .hero-score { background: var(--panel); color: var(--text); }
+.match-hero .match-status[data-state="Live"] { background: #d7edcf; color: #235c36; }
+.match-hero .innings-meter { background: #ffffff4d; }
+.match-hero .innings-meter > span { background: var(--pitch-lime); }
+.match-hero .hero-score .score-main > strong span { color: var(--accent); }
+.match-photo-credit {
+  margin-top: -.45rem;
+  padding: 0 clamp(1rem, 3.4vw, 2.4rem) .65rem;
+  text-align: right;
+  color: var(--banner-muted);
+  font-size: .72rem;
+  line-height: 1.4;
+}
+.match-photo-credit a { text-decoration: underline; text-underline-offset: .16em; }
+.ball-marker[data-outcome="boundary"] { background: var(--button); }
+.over-bar { background: #8caf96; }
+.prediction-callout { background: var(--panel); }
+
+@media (max-width: 42rem) {
+  .match-hero {
+    background-image: linear-gradient(180deg, #091b13eb, #091b13bd 32%, #091b1399 57%, #091b13ef),
+      url('/match-centre/lords-cricket-ground.jpg');
+    background-position: center, 64% 58%;
+  }
+  .match-hero .match-status[data-state="Live"] { padding: .13rem .4rem; }
+  .match-hero .delivery-countdown, .match-hero .delivery-countdown strong { color: var(--text); }
+  .match-photo-credit { text-align: left; }
+}
+
+@media (max-width: 35rem) {
+  .match-hero .hero-score { padding: .6rem .7rem; }
+}
+
+@media (forced-colors: active) {
+  .match-hero { background-image: none; }
+}

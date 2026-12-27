@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { fetchMatches } from '../api/matchApi.js'
-import { matchCentrePhoto } from './matchCentrePhotos.js'
+import { matchCentrePhoto, mobilePhotoMedia, timeUntilNextPhoto } from './matchCentrePhotos.js'
 import { NotFoundPage } from './NotFoundPage.jsx'
 
 const teamCodes = {
@@ -142,8 +142,7 @@ function MatchesHero({ matches, loading, error }) {
     function updatePhoto() {
       const now = new Date()
       setPhoto(matchCentrePhoto(now))
-      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
-      timer = setTimeout(updatePhoto, nextMidnight.getTime() - now.getTime())
+      timer = setTimeout(updatePhoto, timeUntilNextPhoto(now))
     }
     updatePhoto()
     return () => clearTimeout(timer)
@@ -151,10 +150,13 @@ function MatchesHero({ matches, loading, error }) {
 
   return <header className="matches-hero"
     style={{
-      '--match-centre-photo': `url("${photo.file}")`,
       '--match-centre-position': photo.position,
       '--match-centre-mobile-position': photo.mobilePosition ?? photo.position
     }}>
+    <picture className="matches-hero-photo" aria-hidden="true">
+      <source media={mobilePhotoMedia} srcSet={photo.mobile} type="image/webp" />
+      <img src={photo.wide} alt="" fetchPriority="high" />
+    </picture>
     <div className="matches-intro">
       <p className="hero-kicker">Cricket simulation</p>
       <h1>Match <span>centre</span></h1>

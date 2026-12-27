@@ -18,7 +18,7 @@ export function BrandReveal({ onFinish }) {
     <div className="brand-reveal-stage">
       <span className="brand-reveal-crease" />
       <span className="brand-reveal-wicket"><i /><i /><i /></span>
-      <span className="brand-reveal-ball" />
+      <span className="brand-reveal-flight"><i className="brand-reveal-ball" /></span>
       <span className="brand-reveal-impact" />
       <span className="brand-reveal-wordmark">
         <span className="brand-reveal-mark">

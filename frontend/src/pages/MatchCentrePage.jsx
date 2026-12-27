@@ -1,7 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { AccountForm } from '../components/AccountForm.jsx'
-import { DemoScoreboard } from '../components/DemoScoreboard.jsx'
-import { FanProfile } from '../components/FanProfile.jsx'
+import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BrandReveal } from '../components/BrandReveal.jsx'
 import { NotFoundPage } from '../components/NotFoundPage.jsx'
 import { PredictionNotifications } from '../components/PredictionNotifications.jsx'
@@ -9,6 +6,10 @@ import { WinnerCelebrations } from '../components/WinnerCelebrations.jsx'
 import { readWinnerPicks, storeWinnerPick } from '../api/winnerPicks.js'
 import { initials, MatchDirectory, RosterDirectory } from '../components/CricketDirectory.jsx'
 import '../styles/directory.css'
+
+const AccountForm = lazy(() => import('../components/AccountForm.jsx').then(module => ({ default: module.AccountForm })))
+const DemoScoreboard = lazy(() => import('../components/DemoScoreboard.jsx').then(module => ({ default: module.DemoScoreboard })))
+const FanProfile = lazy(() => import('../components/FanProfile.jsx').then(module => ({ default: module.FanProfile })))
 
 const sections = ['matches', 'fixtures', 'teams', 'players']
 const panes = ['scorecard', 'predictions', 'chat', 'ask', 'commentary', 'archive']
@@ -118,16 +119,18 @@ export function MatchCentrePage() {
       {page === 'not-found' && <NotFoundPage key={window.location.hash} />}
       {(page === 'matches' || page === 'fixtures') && <MatchDirectory fixturesOnly={page === 'fixtures'} />}
       {(page === 'teams' || page === 'players') && <RosterDirectory key={page} view={page} selected={item} />}
-      {page === 'match' && <DemoScoreboard key={route.matchId} matchId={route.matchId} session={session} view={route.pane}
-        winnerPick={winnerPicks[route.matchId]} onWinnerPick={changeWinnerPick} />}
-      {page === 'account' && (session ?
-        <FanProfile key={session.user.id} session={session} onSignOut={() => changeSession(null)} /> :
-        <section className="auth-sheet" aria-label="Fan account">
-          <div className="account-card">
-            <a className="back-to-matches" href={route.destination ?? '#matches'}>← Go back</a>
-            <AccountForm onSessionChange={changeSession} />
-          </div>
-        </section>)}
+      <Suspense fallback={<p role="status">Loading {pageName.toLowerCase()}…</p>}>
+        {page === 'match' && <DemoScoreboard key={route.matchId} matchId={route.matchId} session={session} view={route.pane}
+          winnerPick={winnerPicks[route.matchId]} onWinnerPick={changeWinnerPick} />}
+        {page === 'account' && (session ?
+          <FanProfile key={session.user.id} session={session} onSignOut={() => changeSession(null)} /> :
+          <section className="auth-sheet" aria-label="Fan account">
+            <div className="account-card">
+              <a className="back-to-matches" href={route.destination ?? '#matches'}>← Go back</a>
+              <AccountForm onSessionChange={changeSession} />
+            </div>
+          </section>)}
+      </Suspense>
     </main>
     {session && <PredictionNotifications key={session.user.id} session={session} />}
     <WinnerCelebrations key={winnerOwner} picks={winnerPicks} onPickChange={changeWinnerPick} />
