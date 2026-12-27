@@ -1,5 +1,16 @@
 import { hashPassword, matchesPassword } from '../utils/passwordUtils.js'
-import { signToken } from '../utils/jwtUtils.js'
+import { sessionDurationSeconds, signToken } from '../utils/jwtUtils.js'
+import { readUserForToken } from '../middlewares/authMiddleware.js'
+
+const secure = process.env.NODE_ENV === 'production'
+const browserSessionCookie = secure ? '__Secure-krikbuzz-session' : 'krikbuzz-session'
+const cookieOptions = { httpOnly: true, secure, sameSite: 'strict', path: '/api/auth/session' }
+
+function sendSession(res, user, status = 200) {
+  const token = signToken(user.id)
+  res.cookie(browserSessionCookie, token, { ...cookieOptions, maxAge: sessionDurationSeconds * 1000 })
+    .status(status).json({ token, user })
+}
 
 export async function signup(req, res) {
   const { pool } = await import('../db/databasePool.js')
@@ -12,7 +23,7 @@ export async function signup(req, res) {
     [email, name, hash]
   )
   if (!user) return res.status(409).json({ error: 'Email already registered.' })
-  res.status(201).json({ token: signToken(user.id), user })
+  sendSession(res, user, 201)
 }
 
 export async function login(req, res) {
@@ -22,10 +33,26 @@ export async function login(req, res) {
     'SELECT id, email, name, role, password_hash FROM users WHERE lower(email) = $1', [email]
   )
   if (!await matchesPassword(password, account?.password_hash)) {
-    return res.status(401).json({ error: 'Incorrect email or password.' })
+    const error = account ? 'Incorrect email or password.' : 'No account found for this email. Create an account first.'
+    return res.status(401).json({ error })
   }
   const { id, name, role } = account
-  res.json({ token: signToken(id), user: { id, email: account.email, name, role } })
+  sendSession(res, { id, email: account.email, name, role })
+}
+
+export async function getBrowserSession(req, res) {
+  const prefix = browserSessionCookie + '='
+  const cookie = req.get('Cookie')?.split(';').map(part => part.trim()).find(part => part.startsWith(prefix))
+  if (!cookie) return res.status(204).end()
+
+  const token = cookie.slice(prefix.length)
+  const user = await readUserForToken(token)
+  if (!user) return res.clearCookie(browserSessionCookie, cookieOptions).status(204).end()
+  res.json({ token, user })
+}
+
+export function clearBrowserSession(_req, res) {
+  res.clearCookie(browserSessionCookie, cookieOptions).status(204).end()
 }
 
 export function getCurrentUser(req, res) {

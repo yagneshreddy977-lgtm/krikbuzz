@@ -8,8 +8,10 @@ function validateCredentials({ requireName }) {
       return res.status(400).json({ error: 'Enter a valid email address.' })
     }
     // bcrypt only uses the first 72 bytes. Reject longer passwords.
-    if (typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > 72) {
-      return res.status(400).json({ error: 'Use at least 8 characters and at most 72 bytes for your password.' })
+    const minimumLength = requireName ? 8 : 1
+    if (typeof password !== 'string' || password.length < minimumLength || Buffer.byteLength(password) > 72) {
+      const error = requireName ? 'Use at least 8 characters and at most 72 bytes for your password.' : 'Enter a password of up to 72 bytes.'
+      return res.status(400).json({ error })
     }
     const displayName = typeof name === 'string' ? name.trim() : ''
     if (requireName && (!displayName || displayName.length > 80 || /[\x00-\x1f\x7f]/.test(displayName))) {

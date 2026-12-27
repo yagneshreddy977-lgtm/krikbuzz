@@ -77,9 +77,10 @@ Password and token helpers live in `utils`. Backend tests live in `tests`.
 
 ## Fan accounts
 
-Use **Create account** at http://localhost:5173 to register. This preview keeps
-the token in memory. Refreshing or signing out clears it from the page.
-Tokens expire after 12 hours. Sign-out does not revoke a copied token.
+Use **Create account** at http://localhost:5173 to register. The browser restores
+the signed-in session after a refresh using an HttpOnly cookie. The session
+expires 12 hours after sign-in. Signing out removes the cookie, and previously
+issued Bearer tokens expire on their original schedule.
 
 Windows development uses a generated key in `%LOCALAPPDATA%\Krikbuzz\jwt.key`.
 For production or other systems set JWT_SECRET to a random secret of at least
@@ -89,6 +90,8 @@ For production or other systems set JWT_SECRET to a random secret of at least
 | --- | --- |
 | POST /api/auth/signup | Send email, password and name. Returns 201 with token and user. |
 | POST /api/auth/login | Send email and password. Returns 200 with token and user. |
+| GET /api/auth/session | Restores the browser session from the cookie, or returns 204 when signed out. |
+| DELETE /api/auth/session | Clears the browser session cookie and returns 204. |
 | GET /api/auth/me | Returns the current user. |
 | GET /api/admin/status | Checks admin access. |
 | POST /api/matches/:id/simulate | Admin only. Generates and saves one delivery. |
@@ -98,7 +101,7 @@ tokens return 401. Fans on admin routes get 403. Only a trusted database
 operator should set an existing user's role to admin after checking their ID.
 Signup always creates fans. Each protected request reloads the role from PostgreSQL.
 
-Passwords require at least 8 characters and at most 72 UTF-8 bytes. The server
+New passwords require at least 8 characters and at most 72 UTF-8 bytes. The server
 allows 20 failed auth attempts per IP per minute per process. Revisit shared
 limits and trusted proxies before deploying multiple instances.
 

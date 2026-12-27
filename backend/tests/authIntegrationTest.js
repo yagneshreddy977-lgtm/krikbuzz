@@ -18,12 +18,13 @@ async function request(path, body, token) {
   const response = await fetch(base + path, {
     headers, method: body ? 'POST' : 'GET', body: body ? JSON.stringify(body) : undefined
   })
-  return { status: response.status, data: await response.json() }
+  return { status: response.status, data: await response.json(), cookie: response.headers.get('set-cookie') }
 }
 
 try {
   const ready = await request('/ready')
-  assert.deepEqual(ready, { status: 200, data: { status: 'ok' } })
+  assert.equal(ready.status, 200)
+  assert.deepEqual(ready.data, { status: 'ok' })
   const malformed = await fetch(base + '/auth/signup', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{'
   })
@@ -48,11 +49,39 @@ try {
   const login = await request('/auth/login', { email, password })
   assert.equal(login.status, 200)
   assert.deepEqual(login.data.user, user)
-  assert.equal((await request('/auth/login', {email, password:'wrong password'})).status, 401)
+  const wrong = await request('/auth/login', { email, password: 'wrong' })
+  assert.equal(wrong.status, 401)
+  assert.deepEqual(wrong.data, { error: 'Incorrect email or password.' })
+  const missing = await request('/auth/login', { email: 'missing-' + email, password: 'short' })
+  assert.equal(missing.status, 401)
+  assert.deepEqual(missing.data, { error: 'No account found for this email. Create an account first.' })
   assert.equal((await request('/auth/me')).status, 401)
   assert.equal((await request('/auth/me', null, token + 'x')).status, 401)
   assert.deepEqual((await request('/auth/me', null, login.data.token)).data.user, user)
   console.log('Login and bearer token checks passed')
+
+  const signupCookie = results.find(result => result.status === 201).cookie
+  assert.match(login.cookie, /HttpOnly/i)
+  assert.match(login.cookie, /SameSite=Strict/i)
+  assert.match(login.cookie, /Path=\/api\/auth\/session/i)
+  assert.match(login.cookie, /Max-Age=43200/i)
+  assert.match(signupCookie, /HttpOnly/i)
+  const sessionPath = base + '/auth/session'
+  const cookie = login.cookie.split(';')[0]
+  const getSession = header => fetch(sessionPath, { headers: header ? { Cookie: header } : {} })
+  assert.equal((await getSession()).status, 204)
+  const restored = await getSession(cookie)
+  assert.equal(restored.status, 200)
+  assert.match(restored.headers.get('cache-control'), /no-store/)
+  assert.deepEqual(await restored.json(), login.data)
+  const invalidCookie = await getSession(cookie + 'x')
+  assert.equal(invalidCookie.status, 204)
+  assert.match(invalidCookie.headers.get('set-cookie'), /Expires=Thu, 01 Jan 1970/i)
+  assert.equal((await fetch(base + '/auth/me', { headers: { Cookie: cookie } })).status, 401)
+  const stopped = await fetch(sessionPath, { method: 'DELETE', headers: { Cookie: cookie } })
+  assert.equal(stopped.status, 204)
+  assert.match(stopped.headers.get('set-cookie'), /Expires=Thu, 01 Jan 1970/i)
+  console.log('Browser session restores and clears while protected routes still require Bearer auth')
 
   const simulate = '/matches/demo/simulate'
   assert.equal((await request(simulate, {})).status, 401)

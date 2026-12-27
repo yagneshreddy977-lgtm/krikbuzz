@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { endSession } from '../api/authApi.js'
 import { initials } from './CricketDirectory.jsx'
 
 export function FanProfile({ session, onSignOut }) {
@@ -6,6 +7,8 @@ export function FanProfile({ session, onSignOut }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState(false)
   const [retry, setRetry] = useState(0)
+  const [signingOut, setSigningOut] = useState(false)
+  const [signOutError, setSignOutError] = useState(false)
   useEffect(() => {
     const controller = new AbortController()
     fetch('/api/auth/me/activity', {
@@ -20,13 +23,28 @@ export function FanProfile({ session, onSignOut }) {
     return () => controller.abort()
   }, [session.token, retry])
 
+  async function signOut() {
+    setSigningOut(true)
+    setSignOutError(false)
+    try {
+      await endSession()
+      onSignOut()
+    } catch {
+      setSignOutError(true)
+      setSigningOut(false)
+    }
+  }
+
   const { name, email, role } = session.user
   return <section className="profile-sheet" aria-labelledby="profile-name">
     <div className="profile-heading">
       <span className="avatar avatar-large" aria-hidden="true">{initials(name)}</span>
       <div><h1 id="profile-name">{name}</h1><p>{email}</p></div>
-      <button type="button" className="secondary-button" onClick={onSignOut}>Sign out</button>
+      <button type="button" className="secondary-button" disabled={signingOut} onClick={signOut}>
+        {signingOut ? 'Signing out…' : 'Sign out'}
+      </button>
     </div>
+    {signOutError && <p className="profile-body" role="alert">Could not sign out. Please try again.</p>}
     <dl className="profile-stats">
       {Object.entries({ Predictions: 'picks', 'Correct picks': 'correct', Points: 'points' }).map(([label, field]) =>
         <div key={field}><dt>{label}</dt><dd>{data?.activity[field] ?? '—'}</dd></div>)}

@@ -3,6 +3,7 @@ import { BrandReveal } from '../components/BrandReveal.jsx'
 import { NotFoundPage } from '../components/NotFoundPage.jsx'
 import { PredictionNotifications } from '../components/PredictionNotifications.jsx'
 import { WinnerCelebrations } from '../components/WinnerCelebrations.jsx'
+import { restoreSession } from '../api/authApi.js'
 import { readWinnerPicks, storeWinnerPick } from '../api/winnerPicks.js'
 import { initials, MatchDirectory, RosterDirectory } from '../components/CricketDirectory.jsx'
 import '../styles/directory.css'
@@ -45,6 +46,8 @@ function readRoute() {
 export function MatchCentrePage() {
   const [route, setRoute] = useState(readRoute)
   const [session, setSession] = useState(null)
+  const [sessionStatus, setSessionStatus] = useState('loading')
+  const [sessionCheck, setSessionCheck] = useState(0)
   const [winnerPicks, setWinnerPicks] = useState(() => readWinnerPicks('guest'))
   const winnerOwner = session?.user.id ?? 'guest'
   const changeWinnerPick = useCallback((matchId, pick) => {
@@ -55,6 +58,21 @@ export function MatchCentrePage() {
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const main = useRef(null)
   const moveFocus = useRef(false)
+  useEffect(() => {
+    const controller = new AbortController()
+    restoreSession(controller.signal).then(saved => {
+      if (controller.signal.aborted) return
+      if (saved) {
+        setWinnerPicks(readWinnerPicks(saved.user.id))
+        setSession(saved)
+      }
+      setSessionStatus('ready')
+    }).catch(() => {
+      if (!controller.signal.aborted) setSessionStatus('unavailable')
+    })
+    return () => controller.abort()
+  }, [sessionCheck])
+
   useEffect(() => {
     function navigate() {
       moveFocus.current = true
@@ -112,7 +130,7 @@ export function MatchCentrePage() {
       </nav>
       <a className="account-nav" href={linkPrefix + '#account'} aria-current={page === 'account' ? 'page' : undefined}>
         {session && <span className="avatar avatar-small" aria-hidden="true">{initials(session.user.name)}</span>}
-        {session ? 'Profile' : 'Sign in'}
+        {session ? 'Profile' : sessionStatus === 'ready' ? 'Sign in' : 'Account'}
       </a>
     </header>
     <main id="main-content" ref={main} tabIndex={-1} aria-label={pageName}>
@@ -122,7 +140,18 @@ export function MatchCentrePage() {
       <Suspense fallback={<p role="status">Loading {pageName.toLowerCase()}…</p>}>
         {page === 'match' && <DemoScoreboard key={route.matchId} matchId={route.matchId} session={session} view={route.pane}
           winnerPick={winnerPicks[route.matchId]} onWinnerPick={changeWinnerPick} />}
-        {page === 'account' && (session ?
+        {page === 'account' && sessionStatus === 'loading' && <p role="status">Checking your sign-in…</p>}
+        {page === 'account' && sessionStatus === 'unavailable' && <section className="auth-sheet" aria-label="Fan account">
+          <div className="account-card">
+            <h1>Account</h1>
+            <p role="alert">Could not check your sign-in. Check your connection and try again.</p>
+            <button type="button" onClick={() => {
+              setSessionStatus('loading')
+              setSessionCheck(current => current + 1)
+            }}>Try again</button>
+          </div>
+        </section>}
+        {page === 'account' && sessionStatus === 'ready' && (session ?
           <FanProfile key={session.user.id} session={session} onSignOut={() => changeSession(null)} /> :
           <section className="auth-sheet" aria-label="Fan account">
             <div className="account-card">

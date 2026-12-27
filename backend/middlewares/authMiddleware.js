@@ -1,15 +1,12 @@
 import { verifyToken } from '../utils/jwtUtils.js'
 
-export async function requireUser(req, res, next) {
-  const token = req.get('Authorization')?.match(/^Bearer +([^\s]+)$/i)?.[1]
-  const unauthorized = () => res.set('WWW-Authenticate', 'Bearer')
-    .status(401).json({ error: 'Sign in to continue.' })
-  if (!token) return unauthorized()
+export async function readUserForToken(token) {
+  if (!token) return null
   let id
   try {
     id = verifyToken(token)
   } catch {
-    return unauthorized()
+    return null
   }
 
   // Read the current role so a removed admin loses access immediately.
@@ -17,7 +14,14 @@ export async function requireUser(req, res, next) {
   const { rows: [user] } = await pool.query(
     'SELECT id, email, name, role FROM users WHERE id = $1', [id]
   )
-  if (!user) return unauthorized()
+  return user ?? null
+}
+
+export async function requireUser(req, res, next) {
+  const token = req.get('Authorization')?.match(/^Bearer +([^\s]+)$/i)?.[1]
+  const user = await readUserForToken(token)
+  if (!user) return res.set('WWW-Authenticate', 'Bearer')
+    .status(401).json({ error: 'Sign in to continue.' })
   req.user = user
   next()
 }

@@ -55,7 +55,7 @@ export function AccountForm({ onSessionChange }) {
     <FloatingInput label="Email" name="email" type="email" icon="email" autoComplete="username"
       value={email} onChange={event => setEmail(event.target.value)} />
     <FloatingInput key={signup ? 'signup-password' : 'login-password'} label="Password" name="password"
-      type="password" icon="lock" minLength={8} autoComplete={signup ? 'new-password' : 'current-password'}
+      type="password" icon="lock" minLength={signup ? 8 : undefined} autoComplete={signup ? 'new-password' : 'current-password'}
       aria-describedby={signup ? 'signup-password-help' : undefined} />
     {signup && <p id="signup-password-help" className="account-help">Use at least 8 characters.</p>}
     {!signup && <label className="account-remember"><input type="checkbox" checked={remember} onChange={event => {

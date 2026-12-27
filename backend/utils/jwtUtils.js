@@ -24,9 +24,10 @@ const key = signingKey()
 if (Buffer.byteLength(key) < 32) throw Error('JWT_SECRET must be at least 32 bytes')
 const issuer = 'krikbuzz'
 const audience = 'krikbuzz-live'
+export const sessionDurationSeconds = 12 * 60 * 60
 
 export function signToken(id) {
-  return jwt.sign({}, key, { subject: id, issuer, audience, algorithm: 'HS256', expiresIn: '12h' })
+  return jwt.sign({}, key, { subject: id, issuer, audience, algorithm: 'HS256', expiresIn: sessionDurationSeconds })
 }
 
 export function verifyToken(token) {
