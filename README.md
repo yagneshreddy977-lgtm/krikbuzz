@@ -4,7 +4,10 @@ Live scores, ball-by-ball commentary and fan predictions for simulated cricket.
 
 [Live demo](https://krikbuzz-et5d.onrender.com/) · [Architecture](ARCHITECTURE.md)
 
-Use Node.js 24 and npm. On Windows x64, run these commands from the project root.
+## Setup
+
+Use Node.js 24 and npm. For a fresh checkout, copy [`.env.example`](.env.example) to
+`backend/.env`. On Windows x64, run these commands from the project root.
 
 ```sh
 npm ci
@@ -18,6 +21,52 @@ Open http://localhost:5173 to browse live simulated matches and upcoming
 fixtures. Each match has its own scoreboard and delivery stream. Use Teams
 and Players to find simulation squads. Sign in to open a profile with your
 prediction activity. Use `/api/ready` to check the database connection.
+
+## Test logins
+
+- **Fan.** Open the [live demo](https://krikbuzz-et5d.onrender.com/#account) and
+  choose **Create account**. For an isolated local test, use a name such as
+  `Review Fan`, an address such as `review-fan@example.invalid`, and a throwaway
+  password of at least 8 characters. Sign out and use the same details to test
+  sign-in. Use a unique address if that example has already been registered.
+- **Admin.** Run `npm run auth:test` and `npm run demo:test` against a migrated
+  development database. The tests create temporary users, verify the fan and
+  admin permissions, and remove their test users afterward.
+
+## Feature status
+
+| Feature | Submission status |
+| --- | --- |
+| Accounts and roles | Signup, Bearer auth, browser session restore, and admin-only simulation implemented. |
+| Live scores and reconnect | Verified on Render with 50 live viewers. Ten reconnecting viewers received their missed balls in order. |
+| Predictions and leaderboard | Opening picks, over locking, score settlement, and points alerts implemented. |
+| Fan chat | Live delivery, moderation, and the five-per-ten-second limit implemented. |
+| Gemini | AI-assisted commentary and Ask the Match verified on Render. Chat screening runs before publication. |
+| Innings highlights | Three scorecard-backed highlights. Recent Render results used the fallback. |
+| Redis across instances | Supported and covered by `npm run redis:test`. The submitted Render service runs one instance. |
+
+## Required API contract
+
+| Method and path | Input or response |
+| --- | --- |
+| `GET /api/health` | Returns `{"status":"ok"}`. |
+| `POST /api/auth/signup` | Sends `email`, `password` and `name`. Returns `token` and `user`. |
+| `POST /api/auth/login` | Sends `email` and `password`. Returns `token` and `user`. |
+| `GET /api/matches` | Returns match summaries. |
+| `GET /api/matches/:id/balls?since=<seq>` | Returns `balls` after the supplied sequence. |
+| WebSocket `/ws?matchId=<id>&since=<seq>` | Delivery messages have `type: "ball"` and an increasing integer `seq`. |
+| `POST /api/matches/:id/predictions` | Sends `innings`, `over` and a `bucket` of `0-5`, `6-10` or `11+`. Requires Bearer auth. |
+| `GET /api/matches/:id/leaderboard` | Returns the prediction leaderboard. |
+| `POST /api/matches/:id/chat` | Sends `text`. Requires Bearer auth. |
+| `POST /api/matches/:id/ask` | Sends `question` and returns `answer`. |
+| `POST /api/matches/:id/simulate` | Requires Bearer auth and the admin role. |
+
+## AI usage log
+
+| Tool | Use |
+| --- | --- |
+| OpenAI Codex | Assisted with implementation, code review, test development, interface changes, troubleshooting and documentation. |
+| Google Gemini API | Provides commentary wording choices, classifies Ask the Match questions, screens chat and can select innings highlights. Scores and statistics come from the stored match data. |
 
 National flag graphics come from [flag-icons](https://flagicons.lipis.dev/).
 The asset license is in `frontend/public/flags/LICENSE`.

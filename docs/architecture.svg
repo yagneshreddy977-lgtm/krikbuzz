@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 340" width="900" height="340" role="img" aria-labelledby="title description">
+  <title id="title">Krikbuzz system architecture</title>
+  <desc id="description">The React client exchanges HTTPS and WebSocket traffic with Express. The simulator advances matches through Express. PostgreSQL stores match and fan data, Gemini handles AI tasks, and optional Redis relays events between instances.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M1 1 9 5 1 9" fill="none" stroke="#52665d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="898" height="338" rx="20" fill="#f5f8f6" stroke="#d3ded8"/>
+  <g fill="none" stroke="#52665d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)">
+    <path d="M439 91v45"/>
+    <path d="M629 168h23V69h21" marker-start="url(#arrow)"/>
+    <path d="M629 187h44" marker-start="url(#arrow)"/>
+    <path d="M629 206h23v62h21" marker-start="url(#arrow)" stroke-dasharray="5 5"/>
+    <path d="M215 155h43"/>
+    <path d="M257 215h-43"/>
+  </g>
+  <g stroke="#d3ded8" fill="#fff">
+    <rect x="27" y="127" width="178" height="112" rx="12"/>
+    <rect x="347" y="23" width="184" height="60" rx="12"/>
+    <rect x="683" y="31" width="189" height="76" rx="12"/>
+    <rect x="683" y="149" width="189" height="76" rx="12"/>
+    <rect x="683" y="233" width="189" height="76" rx="12" stroke-dasharray="5 4"/>
+  </g>
+  <rect x="267" y="145" width="353" height="86" rx="14" fill="#194b36"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle">
+    <g fill="#162b22" font-size="19" font-weight="700">
+      <text x="116" y="164">React client</text>
+      <text x="439" y="49">Match simulator</text>
+      <text x="777" y="61">PostgreSQL</text>
+      <text x="777" y="179">Gemini</text>
+      <text x="777" y="263">Redis · optional</text>
+    </g>
+    <g fill="#4d6156" font-size="13">
+      <text x="116" y="189">Scorecards and replay</text>
+      <text x="116" y="209">Predictions and chat</text>
+      <text x="439" y="69">Scheduled deliveries</text>
+      <text x="777" y="83">Saved scores and fan data</text>
+      <text x="777" y="201">AI features and moderation</text>
+      <text x="777" y="285">Events across replicas</text>
+      <text x="237" y="144" font-size="11">HTTPS</text>
+      <text x="237" y="237" font-size="10">WebSocket</text>
+    </g>
+    <text x="443" y="181" fill="#fff" font-size="22" font-weight="700">Express API and WebSocket hub</text>
+    <text x="443" y="207" fill="#d4e9dd" font-size="14">Scores each ball, saves it, then broadcasts it</text>
+  </g>
+</svg>

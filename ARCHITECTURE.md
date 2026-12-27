@@ -2,14 +2,19 @@
 
 Krikbuzz runs simulated cricket matches. The React client uses HTTP for snapshots and user actions, and a WebSocket for delivery and chat updates. PostgreSQL holds the match history and fan activity.
 
-```mermaid
-flowchart LR
-    Browser["React client"] <-->|"HTTPS and WebSocket"| Server["Express API and match hub"]
-    Simulator["Match simulator"] -->|"Advance a match"| Server
-    Server <-->|"State, deliveries, users, predictions, chat"| Postgres[("PostgreSQL")]
-    Server <-->|"Match events across replicas"| Redis[("Optional Redis")]
-    Server <-->|"Commentary styles, question intents, moderation, highlights"| Gemini["Gemini"]
-```
+![React uses HTTPS and WebSocket with Express. The simulator feeds Express, which connects to PostgreSQL, Gemini and optional Redis.](docs/architecture.svg)
+
+## Data model
+
+| Table | Key and purpose |
+| --- | --- |
+| `teams`, `players` | A team has many players. Each player has a UUID and belongs to one team. |
+| `matches` | One row per fixture, keyed by match ID. It holds the latest sequence and current scoring state. |
+| `match_cycles`, `innings` | A cycle belongs to a match. An innings belongs to a cycle and records its final totals and highlights. |
+| `balls` | Keyed by `(match_id, seq)`. Each row belongs to a cycle and innings, and records the delivery outcome and score after the ball. |
+| `users` | UUID, unique email, password hash and fan or admin role. |
+| `predictions` | Keyed by match, cycle, innings, over and user. The row holds the selected bucket and settled points. |
+| `chat_messages` | Each message has an ID and belongs to a match and a user. Moderation actions are recorded separately. |
 
 ## A delivery from simulator to fan
 
@@ -38,6 +43,12 @@ At 100,000 fans, I would measure reconnect bursts and repeated HTTP reads first.
 - **Commentary.** A [background worker](backend/services/ai/commentaryWorker.js) caches Gemini's wording choices and uses saved delivery facts to write each line. A factual line is available when the ball first arrives.
 - **Ask the Match.** [The answer service](backend/services/ai/askMatch.js) classifies the question, then formats the answer from one scorecard snapshot. The server computes all figures. Unsupported questions receive a refusal.
 - **Moderation and highlights.** A configured moderation model can allow or block a message. If screening cannot return a verdict, the API returns `503` and the message stays unpublished. Innings highlights use candidates computed from the scorecard. Gemini can select the highlights, and a scorecard fallback supplies them if Gemini is unavailable.
+
+## Trade-offs
+
+- **PostgreSQL is the source of truth.** A transaction keeps scores and prediction results consistent. Simultaneous reconnects increase replay traffic, so WebSocket capacity and database reads need to be measured together.
+- **Gemini has a narrow role.** Scorecard-backed answers and delayed commentary keep the score feed independent of the provider. Under quota pressure, common questions still use scorecard rules and innings highlights can use the scorecard fallback.
+- **One service keeps the demo simple.** The frontend, API and WebSocket share an origin. Additional instances can use Redis to distribute live events while continuing to replay from PostgreSQL.
 
 ## Deployment and verification
 
