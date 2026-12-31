@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { fetchMatches } from '../api/matchApi.js'
+import { usePageVisibility } from '../hooks/usePageVisibility.js'
 import { matchCentrePhoto, mobilePhotoMedia, timeUntilNextPhoto } from './matchCentrePhotos.js'
 import { NotFoundPage } from './NotFoundPage.jsx'
 
@@ -45,7 +46,9 @@ export function MatchDirectory({ fixturesOnly }) {
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
   const search = useRef(null)
+  const visiblePage = usePageVisibility()
   useEffect(() => {
+    if (!visiblePage) return
     const controller = new AbortController()
     let timer
     async function load() {
@@ -57,12 +60,12 @@ export function MatchDirectory({ fixturesOnly }) {
       } catch {
         if (!controller.signal.aborted) setError(true)
       } finally {
-        if (!controller.signal.aborted) timer = setTimeout(load, 2500)
+        if (!controller.signal.aborted) timer = setTimeout(load, 5000)
       }
     }
     void load()
     return () => { controller.abort(); clearTimeout(timer) }
-  }, [retry])
+  }, [retry, visiblePage])
   const upcoming = (matches ?? []).filter(match => match.scheduledAt && !match.score)
     .sort((left, right) => new Date(left.scheduledAt) - new Date(right.scheduledAt))
   const playing = (matches ?? []).filter(match => match.score || !match.scheduledAt)

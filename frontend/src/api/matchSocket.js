@@ -21,8 +21,10 @@ export function connectMatchSocket({ matchId, since, onBall, onChat, onStatus, o
   let retry
   let handshake
   let stopped = false
+  const page = globalThis.document
 
   function open() {
+    if (page?.hidden) return
     const url = new URL('/ws', window.location.href)
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
     url.search = new URLSearchParams({ matchId, since: lastSeq })
@@ -64,19 +66,37 @@ export function connectMatchSocket({ matchId, since, onBall, onChat, onStatus, o
       lastSeq = event.seq
     }
     connection.onclose = () => {
+      if (stopped || socket !== connection) return
       clearTimeout(handshake)
-      if (stopped) return
+      socket = null
       onStatus('unavailable')
       retry = setTimeout(open, delay)
       delay = Math.min(delay * 2, 5000)
     }
   }
 
+  function disconnect() {
+    clearTimeout(retry)
+    clearTimeout(handshake)
+    const connection = socket
+    socket = null
+    connection?.close()
+  }
+
+  function onVisibilityChange() {
+    if (page.hidden) disconnect()
+    else if (!socket) {
+      clearTimeout(retry)
+      delay = 250
+      open()
+    }
+  }
+
+  page?.addEventListener('visibilitychange', onVisibilityChange)
   open()
   return () => {
     stopped = true
-    clearTimeout(retry)
-    clearTimeout(handshake)
-    socket?.close()
+    page?.removeEventListener('visibilitychange', onVisibilityChange)
+    disconnect()
   }
 }

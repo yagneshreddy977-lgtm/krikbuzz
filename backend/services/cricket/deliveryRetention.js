@@ -1,7 +1,7 @@
-export function startDeliveryRetention() {
+export function startDeliveryRetention({ shouldRun = () => true } = {}) {
   let busy = false
   async function tick() {
-    if (busy) return
+    if (busy || !shouldRun()) return
     busy = true
     try {
       const { pruneCompletedDeliveries } = await import('../../db/deliveryRetentionRepository.js')

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { fetchMatches } from '../api/matchApi.js'
 import { connectMatchSocket } from '../api/matchSocket.js'
+import { usePageVisibility } from '../hooks/usePageVisibility.js'
 import '../styles/winnerCelebrations.css'
 
 const displayTime = 2400
@@ -16,7 +17,9 @@ const confetti = Array.from({ length: 64 }, (_, index) => ({
 }))
 
 function WatchWinnerPick({ matchId, pick, onSettlement }) {
+  const visible = usePageVisibility()
   useEffect(() => {
+    if (!visible) return
     const controller = new AbortController()
     let disconnect
     let retry
@@ -57,7 +60,7 @@ function WatchWinnerPick({ matchId, pick, onSettlement }) {
       clearTimeout(retry)
       disconnect?.()
     }
-  }, [matchId, pick, onSettlement])
+  }, [matchId, pick, onSettlement, visible])
 
   return null
 }

@@ -1,4 +1,7 @@
+import { viewerActivity } from '../services/cricket/viewerActivity.js'
+
 export async function getMatches(_req, res) {
+  viewerActivity.noteVisit()
   const { listMatches } = await import('../db/matchRepository.js')
   res.json({ matches: await listMatches() })
 }

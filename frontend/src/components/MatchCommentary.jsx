@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { fanRequest } from '../api/fanApi.js'
 import { fetchCommentaryPage, fetchCommentaryUpdates } from '../api/matchApi.js'
 import { InningsHighlights, useInningsHighlights } from './InningsHighlights.jsx'
+import { usePageVisibility } from '../hooks/usePageVisibility.js'
 import '../styles/matchCommentary.css'
 
 export function MatchCommentary({ match, liveDeliveries }) {
@@ -48,6 +49,7 @@ function CommentaryFeed({ matchId, cycle, teams, liveDeliveries }) {
   const [expired, setExpired] = useState(false)
   const [retry, setRetry] = useState(0)
   const pendingSequences = useRef([])
+  const visible = usePageVisibility()
   const endedSeq = liveDeliveries.find(ball => ball.cycle === cycle && ball.inningsEnded)?.seq
   const { summaries, error: summaryError, retry: retrySummaries } = useInningsHighlights(matchId, cycle, endedSeq)
 
@@ -103,7 +105,7 @@ function CommentaryFeed({ matchId, cycle, teams, liveDeliveries }) {
 
   const hasPending = deliveries.some(ball => ball.commentarySource === 'pending')
   useEffect(() => {
-    if (!hasPending) return
+    if (!hasPending || !visible) return
     const controller = new AbortController()
     let timer
 
@@ -125,7 +127,7 @@ function CommentaryFeed({ matchId, cycle, teams, liveDeliveries }) {
 
     timer = setTimeout(refresh, 1200)
     return () => { controller.abort(); clearTimeout(timer) }
-  }, [hasPending, matchId])
+  }, [hasPending, matchId, visible])
 
   const result = deliveries[0]?.result
   return <>

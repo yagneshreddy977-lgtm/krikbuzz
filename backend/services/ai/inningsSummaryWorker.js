@@ -1,10 +1,10 @@
 import { modelAvailable } from './modelClient.js'
 import { chooseInningsHighlights, scorecardSummary, summaryOptions } from './inningsSummary.js'
 
-export function startInningsSummaryWorker({ matchId = null } = {}) {
+export function startInningsSummaryWorker({ matchId = null, shouldRun = () => true } = {}) {
   let busy = false
   async function tick() {
-    if (busy) return
+    if (busy || !shouldRun()) return
     busy = true
     try {
       const { claimInningsSummary, readInningsFacts, writeInningsSummary } = await import('../../db/inningsSummaryRepository.js')

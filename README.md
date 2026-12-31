@@ -219,6 +219,14 @@ increasing across matches. A reconnect that crosses expired history gets a
 reloads the current score. The HTTP replay response reports the same boundary
 as `prunedThrough`.
 
+Visiting the match list or connecting a score WebSocket resumes the simulator.
+An open score socket keeps it running, and a match-list visit keeps it running
+for 30 seconds. Hidden browser tabs suspend score polling and disconnect until
+they become visible. The simulator fetches full match state only when a delivery
+is due. Commentary, innings summaries, and retention run during viewer
+activity. Use `/api/health` for frequent HTTP monitoring. `/api/ready` also
+checks PostgreSQL and can wake Neon.
+
 After PostgreSQL commits a delivery, the hub forwards it to its local fans and
 publishes it to Redis if configured. Other instances forward the next sequence
 immediately. A gap triggers a shared database read for that room. Each hub also

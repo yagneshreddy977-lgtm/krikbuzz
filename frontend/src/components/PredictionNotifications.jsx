@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { usePageVisibility } from '../hooks/usePageVisibility.js'
 import '../styles/predictionNotifications.css'
 
 const awardId = ({ matchId, cycle, innings, over }) => `${matchId}:${cycle}:${innings}:${over}`
@@ -11,12 +12,14 @@ export function PredictionNotifications({ session }) {
   const storageKey = `krikbuzz-dismissed-awards:${session.user.id}`
   const dismissed = useRef(new Set())
   const [awards, setAwards] = useState([])
+  const visible = usePageVisibility()
 
   function saveDismissed() {
     try { localStorage.setItem(storageKey, JSON.stringify([...dismissed.current])) } catch { /* Keep the in-memory state. */ }
   }
 
   useEffect(() => {
+    if (!visible) return
     const controller = new AbortController()
     let timer
     dismissed.current = new Set(readDismissed(storageKey))
@@ -49,7 +52,7 @@ export function PredictionNotifications({ session }) {
       controller.abort()
       clearTimeout(timer)
     }
-  }, [session.token, storageKey])
+  }, [session.token, storageKey, visible])
 
   const award = awards[0]
   const title = award?.points === 10 ? 'Prediction won!' : 'Close prediction'

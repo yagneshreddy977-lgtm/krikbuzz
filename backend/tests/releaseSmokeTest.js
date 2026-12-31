@@ -85,6 +85,13 @@ try {
   assert.deepEqual(await (await get('/api/health')).json(), { status: 'ok' })
   assert.deepEqual(await (await get('/api/ready')).json(), { status: 'ok' })
 
+  const deliveryPath = '/api/matches/demo/balls?since=0'
+  const lastSequence = async () => (await (await get(deliveryPath)).json()).balls.at(-1)?.seq ?? 0
+  const idleSequence = await lastSequence()
+  await new Promise(resolve => setTimeout(resolve, 2800))
+  await get('/api/health')
+  assert.equal(await lastSequence(), idleSequence, 'Health checks should leave the idle match paused')
+
   const { matches } = await (await get('/api/matches')).json()
   assert.ok(matches.filter(match => match.simulated).length >= 5)
   const { teams } = await (await get('/api/directory')).json()

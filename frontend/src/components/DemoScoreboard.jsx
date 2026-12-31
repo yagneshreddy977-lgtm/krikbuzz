@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { fetchMatches, fetchRecentBalls, fetchCommentaryUpdates } from '../api/matchApi.js'
 import { fanRequest } from '../api/fanApi.js'
 import { connectMatchSocket, createMatchChatFeed } from '../api/matchSocket.js'
+import { usePageVisibility } from '../hooks/usePageVisibility.js'
 import { MatchScorecard } from './MatchScorecard.jsx'
 import { OverPredictions } from './OverPredictions.jsx'
 import { MatchChat } from './MatchChat.jsx'
@@ -24,6 +25,7 @@ export function DemoScoreboard({ session, view, matchId, winnerPick, onWinnerPic
   const [award, setAward] = useState(null)
   const userId = session?.user.id
   const token = session?.token
+  const visible = usePageVisibility()
   useEffect(() => {
     if (!token || !settledOver) return
     const controller = new AbortController()
@@ -44,7 +46,10 @@ export function DemoScoreboard({ session, view, matchId, winnerPick, onWinnerPic
     let timer
     let disconnect
     let live = false
+    let loading = false
     async function loadMatch() {
+      if (loading || document.hidden || controller.signal.aborted) return
+      loading = true
       try {
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(4500)])
         const next = (await fetchMatches(signal)).find(item => item.id === matchId)
@@ -61,6 +66,7 @@ export function DemoScoreboard({ session, view, matchId, winnerPick, onWinnerPic
           onHistoryExpired() {
             live = false
             disconnect()
+            disconnect = null
             setDeliveryEvent(null)
             setSettledOver(null)
             void loadMatch()
@@ -94,10 +100,20 @@ export function DemoScoreboard({ session, view, matchId, winnerPick, onWinnerPic
           setStatus('unavailable')
           timer = setTimeout(loadMatch, 1000)
         }
+      } finally {
+        loading = false
       }
     }
+    function resumeLoad() {
+      if (!document.hidden && !disconnect) {
+        clearTimeout(timer)
+        void loadMatch()
+      }
+    }
+    document.addEventListener('visibilitychange', resumeLoad)
     void loadMatch()
     return () => {
+      document.removeEventListener('visibilitychange', resumeLoad)
       clearTimeout(timer)
       controller.abort()
       disconnect?.()
@@ -107,7 +123,7 @@ export function DemoScoreboard({ session, view, matchId, winnerPick, onWinnerPic
   const recent = balls.slice(0, 6)
   const pendingCommentary = view === 'match' && recent.some(ball => ball.commentarySource === 'pending')
   useEffect(() => {
-    if (!pendingCommentary) return
+    if (!pendingCommentary || !visible) return
     const controller = new AbortController()
     let timer
     async function refresh() {
@@ -127,7 +143,7 @@ export function DemoScoreboard({ session, view, matchId, winnerPick, onWinnerPic
     }
     timer = setTimeout(refresh, 1000)
     return () => { controller.abort(); clearTimeout(timer) }
-  }, [matchId, pendingCommentary])
+  }, [matchId, pendingCommentary, visible])
 
   const teamName = id => match?.teams.find(team => team.id === id)?.name
   const score = match?.score

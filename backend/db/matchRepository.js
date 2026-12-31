@@ -71,10 +71,19 @@ export async function listMatches() {
   })
 }
 
-export async function listSimulatedMatchIds({ includeUnscheduledNew = true } = {}) {
-  const { rows } = await pool.query(`SELECT id FROM matches WHERE simulation_enabled
-    AND (scheduled_at IS NULL OR scheduled_at <= clock_timestamp())
-    AND ($1 OR last_seq > 0 OR scheduled_at IS NOT NULL)`, [includeUnscheduledNew])
+export async function listDueSimulatedMatchIds(pacing, { includeUnscheduledNew = true } = {}) {
+  const { rows } = await pool.query(`SELECT matches.id FROM matches
+    LEFT JOIN balls AS latest ON latest.match_id = matches.id AND latest.seq = matches.last_seq
+    WHERE matches.simulation_enabled
+      AND (matches.scheduled_at IS NULL OR matches.scheduled_at <= statement_timestamp())
+      AND ($1 OR matches.last_seq > 0 OR matches.scheduled_at IS NOT NULL)
+      AND (matches.last_delivery_at IS NULL OR matches.last_delivery_at <= statement_timestamp() -
+        (CASE latest.score_after->>'nextPhase'
+          WHEN 'over' THEN $3::integer
+          WHEN 'innings' THEN $4::integer
+          WHEN 'match' THEN $5::integer
+          ELSE $2::integer
+        END) * interval '1 millisecond')`, [includeUnscheduledNew, pacing.ball, pacing.over, pacing.innings, pacing.match])
   return rows.map(row => row.id)
 }
 

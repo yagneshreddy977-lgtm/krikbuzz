@@ -1,14 +1,14 @@
 import { modelAvailable, modelEnabled } from './modelClient.js'
 import { chooseCommentaryStyles, renderCommentary, validCommentaryStyles } from './commentary.js'
 
-export function startCommentaryWorker({ matchId = null } = {}) {
+export function startCommentaryWorker({ matchId = null, shouldRun = () => true } = {}) {
   if (!modelEnabled()) return () => {}
   const model = process.env.AI_MODEL.trim()
   let styles
   let nextStyleCheck = 0
   let busy = false
   async function tick() {
-    if (busy || (!styles && Date.now() < nextStyleCheck)) return
+    if (busy || !shouldRun() || (!styles && Date.now() < nextStyleCheck)) return
     busy = true
     try {
       const { pool } = await import('../../db/databasePool.js')

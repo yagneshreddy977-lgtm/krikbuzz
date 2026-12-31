@@ -30,7 +30,7 @@ async function readChatMessages(matchId) {
 
 export function attachMatchWebSocket(server, {
   getSequence = getMatchSequence, readBatch = readBallBatch, readChat = readChatMessages,
-  getExpiredSequence = getPrunedThrough, matchBus = null
+  getExpiredSequence = getPrunedThrough, matchBus = null, onViewerConnected
 } = {}) {
   const hub = new WebSocketServer({ noServer: true, maxPayload: 1024 })
   const rooms = new Map()
@@ -69,6 +69,7 @@ export function attachMatchWebSocket(server, {
     ws.on('pong', () => { peer.alive = true })
     ws.on('error', () => ws.terminate())
     ws.on('close', () => {
+      peer.disconnectViewer?.()
       room.clients.delete(peer)
       if (!room.clients.size) rooms.delete(matchId)
     })
@@ -94,6 +95,7 @@ export function attachMatchWebSocket(server, {
       }
       if (!send(peer, JSON.stringify({ type: 'ready', seq: peer.seq }))) return
       peer.live = true
+      peer.disconnectViewer = onViewerConnected?.()
       if (room.chatSnapshot) sendChat(peer, room.chatSnapshot)
       if (!room.chatSnapshot && !room.chatPumping) chatChanged(matchId)
     } catch {

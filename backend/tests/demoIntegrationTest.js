@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import WebSocket from 'ws'
 import { pool } from '../db/databasePool.js'
-import { advanceMatch, readBalls } from '../db/matchRepository.js'
+import { advanceMatch, listDueSimulatedMatchIds, readBalls } from '../db/matchRepository.js'
 import { pruneCompletedDeliveries } from '../db/deliveryRetentionRepository.js'
 import { getDemoPacing } from '../services/cricket/demoPacing.js'
 import { attachMatchWebSocket } from '../websocket/matchWebSocket.js'
@@ -30,7 +30,7 @@ async function waitForViewers(check) {
 }
 
 try {
-  await pool.query("INSERT INTO matches (id, team_a, team_b, overs) VALUES ($1, 'india', 'australia', 1)", [id])
+  await pool.query("INSERT INTO matches (id, team_a, team_b, overs, simulation_enabled) VALUES ($1, 'india', 'australia', 1, true)", [id])
   const emptyCommentary = await fetch(url + '/' + id + '/commentary?since=0')
   assert.equal(emptyCommentary.status, 200)
   assert.deepEqual(await emptyCommentary.json(), { updates: [] })
@@ -43,6 +43,8 @@ try {
   const pacing = getDemoPacing('realistic')
   const ageLastDelivery = seconds => pool.query(
     "UPDATE matches SET last_delivery_at = clock_timestamp() - $2 * interval '1 second' WHERE id=$1", [id, seconds])
+  const due = async () => (await listDueSimulatedMatchIds(pacing)).includes(id)
+  assert.equal(await due(), true)
   const simultaneous = await Promise.all([
     advanceMatch(id, { minimumDelay: 2000, outcome: dot }),
     advanceMatch(id, { minimumDelay: 2000, outcome: dot })
@@ -50,6 +52,9 @@ try {
   assert.equal(simultaneous.filter(Boolean).length, 1)
   assert.equal(simultaneous.find(Boolean).seq, 1)
   assert.equal(await advanceMatch(id, { pacing, outcome: dot }), null)
+  assert.equal(await due(), false)
+  await ageLastDelivery(8)
+  assert.equal(await due(), true)
   await Promise.all(Array.from({ length: 4 }, () => advanceMatch(id, { outcome: dot })))
   for (const extraType of ['wide', 'no_ball']) {
     await advanceMatch(id, { outcome: match => ({ ...dot(match), extraType, extras: 1 }) })
@@ -98,6 +103,10 @@ try {
   assert.equal((await fetch(url + '/missing-match/scorecard')).status, 404)
 
   const matches = await fetch(url).then(response => response.json())
+  await ageLastDelivery(30)
+  assert.equal(await due(), false, 'A finished fixture still observes its restart pause')
+  await ageLastDelivery(51)
+  assert.equal(await due(), true)
   assert.ok(matches.matches.some(match => match.id === 'demo'))
   assert.equal(matches.matches.find(match => match.id === id).result.by, 'tie')
   const historyResponse = await fetch(url + '/' + id + '/history')

@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from 'react'
 import { fetchInningsSummaries } from '../api/matchApi.js'
+import { usePageVisibility } from '../hooks/usePageVisibility.js'
 
 export function useInningsHighlights(matchId, cycle, endedSeq) {
   const [summaries, setSummaries] = useState([])
   const [error, setError] = useState(false)
   const [retry, setRetry] = useState(0)
+  const visible = usePageVisibility()
 
   useEffect(() => {
+    if (!visible) return
     const controller = new AbortController()
     let timer
     async function load() {
@@ -23,7 +26,7 @@ export function useInningsHighlights(matchId, cycle, endedSeq) {
     }
     void load()
     return () => { controller.abort(); clearTimeout(timer) }
-  }, [matchId, cycle, endedSeq, retry])
+  }, [matchId, cycle, endedSeq, retry, visible])
 
   return { summaries, error, retry: () => setRetry(value => value + 1) }
 }

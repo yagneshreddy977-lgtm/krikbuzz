@@ -68,3 +68,38 @@ test('reconnect with the last applied sequence and ignore duplicate or skipped e
   assert.deepEqual(statuses, ['connected', 'unavailable', 'unavailable', 'connected'])
   assert.deepEqual(chat, [[{ messageId: '21' }], [{ messageId: '22' }, { messageId: '21' }]])
 })
+
+test('a hidden page disconnects and resumes with its previous delivery cursor', t => {
+  const connections = []
+  class TestSocket {
+    constructor(url) {
+      this.url = url
+      connections.push(this)
+    }
+    close() {
+      this.closed = true
+      this.onclose()
+    }
+  }
+  const page = new EventTarget()
+  page.hidden = false
+  const originalSocket = globalThis.WebSocket
+  globalThis.WebSocket = TestSocket
+  globalThis.window = { location: { href: 'https://example.com/' } }
+  globalThis.document = page
+  const stop = connectMatchSocket({ matchId: 'demo', since: 10, onBall() {}, onStatus() {} })
+  t.after(() => {
+    stop()
+    globalThis.WebSocket = originalSocket
+    delete globalThis.window
+    delete globalThis.document
+  })
+  connections[0].onmessage({ data: JSON.stringify({ type: 'ball', matchId: 'demo', seq: 11 }) })
+  page.hidden = true
+  page.dispatchEvent(new Event('visibilitychange'))
+  assert.equal(connections[0].closed, true)
+  assert.equal(connections.length, 1)
+  page.hidden = false
+  page.dispatchEvent(new Event('visibilitychange'))
+  assert.equal(connections[1].url.searchParams.get('since'), '11')
+})
