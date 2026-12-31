@@ -4,10 +4,11 @@ export async function getMatches(_req, res) {
 }
 
 export async function getBalls(req, res) {
-  const { readBalls } = await import('../db/matchRepository.js')
+  const { readBalls, getPrunedThrough } = await import('../db/matchRepository.js')
   const balls = await readBalls(req.params.id, req.ballCursor)
   if (balls === null) return res.status(404).json({ error: 'Match not found.' })
-  res.json({ balls })
+  const prunedThrough = balls[0]?.seq === req.ballCursor + 1 ? 0 : await getPrunedThrough(req.params.id)
+  res.json(prunedThrough > req.ballCursor ? { balls, prunedThrough } : { balls })
 }
 
 export async function simulateMatch(req, res) {

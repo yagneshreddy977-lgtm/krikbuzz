@@ -18,13 +18,19 @@ async function readBallBatch(matchId, since, through) {
   return repository.readBallBatch(matchId, since, through)
 }
 
+async function getPrunedThrough(matchId) {
+  const repository = await import('../db/matchRepository.js')
+  return repository.getPrunedThrough(matchId)
+}
+
 async function readChatMessages(matchId) {
   const repository = await import('../db/chatRepository.js')
   return repository.readChat(matchId)
 }
 
 export function attachMatchWebSocket(server, {
-  getSequence = getMatchSequence, readBatch = readBallBatch, readChat = readChatMessages, matchBus = null
+  getSequence = getMatchSequence, readBatch = readBallBatch, readChat = readChatMessages,
+  getExpiredSequence = getPrunedThrough, matchBus = null
 } = {}) {
   const hub = new WebSocketServer({ noServer: true, maxPayload: 1024 })
   const rooms = new Map()
@@ -75,7 +81,13 @@ export function attachMatchWebSocket(server, {
       // Recheck the tail after each batch. The switch to live needs no await.
       while (ws.readyState === WebSocket.OPEN && peer.seq < Math.max(snapshot, room.tail)) {
         const balls = await readBatch(matchId, peer.seq, Math.max(snapshot, room.tail))
-        if (!balls.length) return ws.close(1011, 'Delivery history unavailable')
+        if (balls[0]?.seq !== peer.seq + 1) {
+          const expired = await getExpiredSequence(matchId)
+          if (expired <= peer.seq) return ws.close(1011, 'Delivery history unavailable')
+          if (!skipExpired(peer, matchId, expired)) return
+          advanceExpiredTail(room, expired)
+          continue
+        }
         for (const ball of balls) {
           if (!sendBall(peer, ball, JSON.stringify(ball))) return
         }
@@ -161,6 +173,14 @@ export function attachMatchWebSocket(server, {
       while (room.needsRead && room.clients.size) {
         room.needsRead = false
         const balls = await readBatch(room.matchId, room.tail, Number.MAX_SAFE_INTEGER)
+        if (balls.length && balls[0].seq > room.tail + 1) {
+          const expired = await getExpiredSequence(room.matchId)
+          if (expired > room.tail) {
+            advanceExpiredTail(room, expired)
+            room.needsRead = true
+            continue
+          }
+        }
         for (const ball of balls) forward(room, ball)
         // Continue until caught up if PostgreSQL returned a batch.
         if (balls.length) room.needsRead = true
@@ -169,6 +189,13 @@ export function attachMatchWebSocket(server, {
       for (const peer of room.clients) peer.ws.close(1011, 'Match temporarily unavailable')
     } finally {
       room.pumping = false
+    }
+  }
+
+  function advanceExpiredTail(room, expired) {
+    room.tail = Math.max(room.tail, expired)
+    for (const peer of room.clients) {
+      if (peer.live && peer.seq < expired) skipExpired(peer, room.matchId, expired)
     }
   }
 
@@ -215,6 +242,12 @@ export function attachMatchWebSocket(server, {
   chatChanges.on('change', publishChatChange)
   server.once('close', close)
   return close
+}
+
+function skipExpired(peer, matchId, seq) {
+  if (!send(peer, JSON.stringify({ type: 'history_expired', matchId, seq }))) return false
+  peer.seq = seq
+  return true
 }
 
 function rejectUpgrade(socket, code, reason) {

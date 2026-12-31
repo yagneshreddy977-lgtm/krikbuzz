@@ -58,6 +58,13 @@ export function DemoScoreboard({ session, view, matchId, winnerPick, onWinnerPic
         setBalls(recent.filter(ball => ball.cycle === next.cycle))
         disconnect = connectMatchSocket({
           matchId: next.id, since: next.lastSeq, onChat: chatFeed.update,
+          onHistoryExpired() {
+            live = false
+            disconnect()
+            setDeliveryEvent(null)
+            setSettledOver(null)
+            void loadMatch()
+          },
           onStatus(nextStatus) {
             live = nextStatus === 'connected'
             setStatus(nextStatus)

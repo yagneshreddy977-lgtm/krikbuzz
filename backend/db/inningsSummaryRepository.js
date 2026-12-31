@@ -25,11 +25,13 @@ export async function readInningsFacts(matchId, cycle, innings) {
 }
 
 export async function readInningsSummaries(matchId, cycle) {
-  const { rows } = await pool.query(`SELECT innings.innings, innings.summary, innings.summary_due_at IS NOT NULL AS pending
+  const { rows } = await pool.query(`SELECT innings.innings, innings.summary, innings.summary_due_at IS NOT NULL AS pending,
+    match_cycles.pruned_through
     FROM match_cycles LEFT JOIN innings ON innings.match_id=match_cycles.match_id AND innings.cycle=match_cycles.cycle
       AND innings.ended_at IS NOT NULL
     WHERE match_cycles.match_id=$1 AND match_cycles.cycle=$2 ORDER BY innings.innings`, [matchId, cycle])
   if (!rows.length) return null
+  if (rows[0].pruned_through !== null) return []
   return Promise.all(rows.filter(row => row.innings !== null).map(async row => {
     let summary = row.summary
     if (!summary && !row.pending) {

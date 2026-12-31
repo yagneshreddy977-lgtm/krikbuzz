@@ -22,11 +22,13 @@ test('reconnect with the last applied sequence and ignore duplicate or skipped e
   globalThis.window = { location: { href: 'https://example.com/' } }
   const seen = []
   const statuses = []
+  let refreshes = 0
   const chatFeed = createMatchChatFeed()
   const chat = []
   const unsubscribe = chatFeed.subscribe(() => chat.push(chatFeed.getSnapshot()))
   const stop = connectMatchSocket({
     matchId: 'demo', since: 10,
+    onHistoryExpired: () => { refreshes++ },
     onBall: ball => seen.push(ball.seq), onChat: chatFeed.update, onStatus: status => statuses.push(status)
   })
   t.after(() => {
@@ -57,7 +59,12 @@ test('reconnect with the last applied sequence and ignore duplicate or skipped e
   third.receive(ball(14))
   third.receive({ type: 'ready' })
   third.receive({ type: 'chat', matchId: 'demo', messages: [{ messageId: '22' }, { messageId: '21' }] })
-  assert.deepEqual(seen, [11, 12, 13, 14])
+  third.receive({ type: 'history_expired', matchId: 'other', seq: 30 })
+  third.receive({ type: 'history_expired', matchId: 'demo', seq: 20 })
+  third.receive({ type: 'history_expired', matchId: 'demo', seq: 20 })
+  third.receive(ball(21))
+  assert.equal(refreshes, 1)
+  assert.deepEqual(seen, [11, 12, 13, 14, 21])
   assert.deepEqual(statuses, ['connected', 'unavailable', 'unavailable', 'connected'])
   assert.deepEqual(chat, [[{ messageId: '21' }], [{ messageId: '22' }, { messageId: '21' }]])
 })

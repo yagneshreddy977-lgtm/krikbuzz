@@ -4,6 +4,7 @@ import { once } from 'node:events'
 import WebSocket from 'ws'
 import { pool } from '../db/databasePool.js'
 import { advanceMatch, readBalls } from '../db/matchRepository.js'
+import { pruneCompletedDeliveries } from '../db/deliveryRetentionRepository.js'
 import { getDemoPacing } from '../services/cricket/demoPacing.js'
 import { attachMatchWebSocket } from '../websocket/matchWebSocket.js'
 
@@ -185,10 +186,51 @@ try {
   const liveCommentary = await fetch(url + '/' + id + '/commentary/2').then(response => response.json())
   assert.deepEqual(liveCommentary.balls.map(delivery => [delivery.seq, delivery.cycle]), [[17, 2], [16, 2], [15, 2]])
   assert.equal((await fetch(url + '/' + id + '/history/2/balls')).status, 404)
+
+  assert.deepEqual(history[0].scorecard, scorecard.innings)
+  assert.equal(history[0].deliveriesAvailable, true)
+  await pool.query(`INSERT INTO predictions (match_id, cycle, innings, over_number, user_id, bucket, points, settled_runs)
+    VALUES ($1,1,1,1,$2,'0-5',10,2)`, [id, admin])
+  const ageCompletedMatch = minutes => pool.query(`UPDATE match_cycles
+    SET ended_at=clock_timestamp() - $2 * interval '1 minute' WHERE match_id=$1 AND cycle=1`, [id, minutes])
+  await ageCompletedMatch(14)
+  assert.equal(await pruneCompletedDeliveries({ matchId: id }), 0)
+  assert.equal((await readBalls(id, 0)).length, 17)
+
+  // A completed match created before the retention migration needs a scorecard backfill.
+  await pool.query('UPDATE match_cycles SET final_result=NULL, final_scorecard=NULL WHERE match_id=$1 AND cycle=1', [id])
+  await ageCompletedMatch(16)
+  assert.equal(await pruneCompletedDeliveries({ matchId: id }), 1)
+  assert.equal(await pruneCompletedDeliveries({ matchId: id }), 0)
+  const retained = await fetch(url + '/' + id + '/balls?since=0').then(response => response.json())
+  assert.equal(retained.prunedThrough, 14)
+  assert.deepEqual(retained.balls.map(delivery => delivery.seq), [15, 16, 17])
+  const afterCleanup = await fetch(url + '/' + id + '/history').then(response => response.json())
+  assert.deepEqual(afterCleanup.history[0].result, history[0].result)
+  assert.deepEqual(afterCleanup.history[0].scorecard, scorecard.innings)
+  assert.equal(afterCleanup.history[0].deliveriesAvailable, false)
+  assert.deepEqual(await fetch(url + '/' + id + '/history/1/balls').then(response => response.json()),
+    { balls: [], nextBefore: null, deliveriesExpired: true })
+  const leaderboard = await fetch(url + '/' + id + '/leaderboard').then(response => response.json())
+  assert.equal(leaderboard.leaderboard.find(row => row.userId === admin).points, 10)
+
+  const lateViewer = { ready: false, deliveries: [] }
+  const socket = new WebSocket(`ws://127.0.0.1:${server.address().port}/ws?matchId=${id}&since=10`)
+  socket.on('error', error => { lateViewer.error = error })
+  socket.on('message', data => {
+    const event = JSON.parse(data)
+    if (event.type === 'ready') lateViewer.ready = true
+    if (event.type === 'history_expired' || event.type === 'ball') lateViewer.deliveries.push([event.type, event.seq])
+  })
+  viewers.push(lateViewer)
+  await waitForViewers(viewer => viewer.ready)
+  assert.deepEqual(lateViewer.deliveries, [['history_expired', 14], ['ball', 15], ['ball', 16], ['ball', 17]])
   console.log('Demo storage, illegal balls, cursor replay, full commentary and cycle rollover passed')
+  console.log('Delivery retention preserved scorecards, settled predictions, and live reconnects')
 } finally {
   closeSockets()
   server.close()
+  await pool.query('DELETE FROM predictions WHERE match_id = $1', [id])
   await pool.query('DELETE FROM balls WHERE match_id = $1', [id])
   await pool.query('DELETE FROM innings WHERE match_id = $1', [id])
   await pool.query('DELETE FROM match_cycles WHERE match_id = $1', [id])

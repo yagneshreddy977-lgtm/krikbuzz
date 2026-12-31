@@ -53,7 +53,7 @@ prediction activity. Use `/api/ready` to check the database connection.
 | `POST /api/auth/signup` | Sends `email`, `password` and `name`. Returns `token` and `user`. |
 | `POST /api/auth/login` | Sends `email` and `password`. Returns `token` and `user`. |
 | `GET /api/matches` | Returns match summaries. |
-| `GET /api/matches/:id/balls?since=<seq>` | Returns `balls` after the supplied sequence. |
+| `GET /api/matches/:id/balls?since=<seq>` | Returns retained `balls` after the supplied sequence. Includes `prunedThrough` when the cursor predates retained history. |
 | WebSocket `/ws?matchId=<id>&since=<seq>` | Delivery messages have `type: "ball"` and an increasing integer `seq`. |
 | `POST /api/matches/:id/predictions` | Sends `innings`, `over` and a `bucket` of `0-5`, `6-10` or `11+`. Requires Bearer auth. |
 | `GET /api/matches/:id/leaderboard` | Returns the prediction leaderboard. |
@@ -198,7 +198,7 @@ time through a restart. The simulator starts a new cycle after each match.
 | Route | Response |
 | --- | --- |
 | GET /api/matches | Match summaries, scores and latest delivery sequences. |
-| GET /api/matches/demo/balls?since=0 | All saved deliveries with a sequence above the cursor, in order. |
+| GET /api/matches/demo/balls?since=0 | Retained deliveries above the cursor, in order. |
 
 ## WebSocket updates and replay
 
@@ -210,6 +210,14 @@ then sends a `ready` message and switches to live balls. Each ball has
 The browser loads the match and its recent deliveries once over HTTP. It
 keeps the last applied sequence in memory and uses that value when its
 socket reconnects. It ignores duplicate sequences and reconnects on a gap.
+
+Ball-by-ball history stays available during play and for 15 minutes after a
+match ends. The cleanup worker removes expired deliveries in batches and keeps
+the final scorecard, winner and prediction results. Sequence numbers keep
+increasing across matches. A reconnect that crosses expired history gets a
+`history_expired` message with the last removed sequence, and the browser
+reloads the current score. The HTTP replay response reports the same boundary
+as `prunedThrough`.
 
 After PostgreSQL commits a delivery, the hub forwards it to its local fans and
 publishes it to Redis if configured. Other instances forward the next sequence

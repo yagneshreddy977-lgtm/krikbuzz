@@ -12,7 +12,6 @@ function ScorecardBody({ match }) {
   const [card, setCard] = useState(null)
   const [error, setError] = useState(false)
   const [retry, setRetry] = useState(0)
-  const [selected, setSelected] = useState(null)
   const { id, lastSeq } = match
 
   useEffect(() => {
@@ -28,21 +27,27 @@ function ScorecardBody({ match }) {
     return () => controller.abort()
   }, [id, lastSeq, retry])
 
-  const teamName = teamId => match.teams.find(team => team.id === teamId)?.name ?? 'Batting team'
-  const innings = card?.innings.find(item => item.number === selected) ?? card?.innings.at(-1)
   return <div className="scorecard-body">
     {error && <div role="status">
       <p>{card ? 'Showing the last loaded scorecard.' : 'The scorecard could not load.'}</p>
       <button onClick={() => setRetry(value => value + 1)}>Try again</button>
     </div>}
     {!card && !error && <p role="status">Loading scorecard…</p>}
-    {card && !innings && <p role="status">Waiting for the first innings.</p>}
-    {innings && <>
+    {card && !card.innings.length && <p role="status">Waiting for the first innings.</p>}
+    {card?.innings.length > 0 && <ScorecardFigures inningsList={card.innings}
+      teamName={teamId => match.teams.find(team => team.id === teamId)?.name ?? 'Batting team'} />}
+  </div>
+}
+
+export function ScorecardFigures({ inningsList, teamName }) {
+  const [selected, setSelected] = useState(null)
+  const innings = inningsList.find(item => item.number === selected) ?? inningsList.at(-1)
+  return <>
       <label className="innings-control">
         Innings
         <select value={selected ?? ''} onChange={event => setSelected(Number(event.target.value) || null)}>
           <option value="">Latest innings</option>
-          {card.innings.map(item => <option key={item.number} value={item.number}>
+          {inningsList.map(item => <option key={item.number} value={item.number}>
             {teamName(item.teamId)} · Innings {item.number}
           </option>)}
         </select>
@@ -79,6 +84,5 @@ function ScorecardBody({ match }) {
           {!innings.bowling.length && <tr><td colSpan={5}>Waiting for the first delivery.</td></tr>}</tbody>
         </table>
       </div>
-    </>}
-  </div>
+  </>
 }

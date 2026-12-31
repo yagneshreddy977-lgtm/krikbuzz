@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { fanRequest } from '../api/fanApi.js'
+import { ScorecardFigures } from './MatchScorecard.jsx'
 
 export function MatchHistory({ match }) {
   return <section className="fan-panel" aria-label="Completed demo matches">
@@ -39,7 +40,11 @@ function HistoryPanel({ match }) {
           `${teamName(item.teamId)} ${item.runs}/${item.wickets} (${Math.floor(item.legalBalls / 6)}.${item.legalBalls % 6} ov)`
         ).join(' · ')}</p>
         <time dateTime={game.endedAt}>{new Date(game.endedAt).toLocaleString()}</time>
-        <DeliveryArchive matchId={id} cycle={game.cycle} />
+        {game.scorecard?.length > 0 && <details className="delivery-archive">
+          <summary>Final scorecard</summary>
+          <ScorecardFigures inningsList={game.scorecard} teamName={teamName} />
+        </details>}
+        {game.deliveriesAvailable !== false && <DeliveryArchive matchId={id} cycle={game.cycle} />}
       </li>)}
     </ol>}
   </div>
@@ -51,6 +56,7 @@ function DeliveryArchive({ matchId, cycle }) {
   const [opened, setOpened] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [expired, setExpired] = useState(false)
 
   async function load(cursor) {
     setBusy(true)
@@ -58,6 +64,12 @@ function DeliveryArchive({ matchId, cycle }) {
     try {
       const query = cursor === null ? '' : '?before=' + cursor
       const page = await fanRequest(matchId, 'history/' + cycle + '/balls' + query)
+      if (page.deliveriesExpired) {
+        setBalls([])
+        setBefore(null)
+        setExpired(true)
+        return
+      }
       setBalls(current => cursor === null ? page.balls : [...current, ...page.balls])
       setBefore(page.nextBefore)
     } catch (failure) {
@@ -76,6 +88,7 @@ function DeliveryArchive({ matchId, cycle }) {
     <summary>Ball-by-ball</summary>
     {busy && <p role="status">Loading deliveries…</p>}
     {error && <p role="alert">{error}</p>}
+    {expired && <p role="status">The delivery log has expired. The final scorecard is still available.</p>}
     <ul className="chat-messages" aria-label="Archived deliveries">
       {balls.map(ball => <li key={ball.seq}>
         <strong>Innings {ball.innings} · {ball.over - 1}.{ball.ball ?? '—'}</strong>

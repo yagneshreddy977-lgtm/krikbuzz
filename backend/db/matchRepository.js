@@ -1,6 +1,7 @@
 import { pool } from './databasePool.js'
 import { createMatch, recordDelivery } from '../services/cricket/cricketScoring.js'
 import { getInningsScore } from '../services/cricket/scoreInnings.js'
+import { scorecardInnings } from '../services/cricket/scorecard.js'
 import { simulateDelivery } from '../services/cricket/simulateDelivery.js'
 import { nextDeliveryPhase, nextDeliveryTime } from '../services/cricket/demoPacing.js'
 import { settleOverPredictions } from './predictionRepository.js'
@@ -95,6 +96,12 @@ export async function getMatchSequence(matchId) {
   return match ? Number(match.last_seq) : null
 }
 
+export async function getPrunedThrough(matchId) {
+  const { rows: [row] } = await pool.query(`SELECT pruned_through FROM match_cycles
+    WHERE match_id = $1 AND pruned_through IS NOT NULL ORDER BY pruned_through DESC LIMIT 1`, [matchId])
+  return Number(row?.pruned_through ?? 0)
+}
+
 export async function readOverTotals(matchId) {
   const { rows: [row] } = await pool.query(`SELECT matches.last_seq,
     (matches.scoring_state->>'cycle')::int AS cycle, COALESCE((
@@ -115,13 +122,14 @@ export async function readOverTotals(matchId) {
 export async function readMatchHistory(matchId) {
   const { rows: [match] } = await pool.query(`SELECT COALESCE((
     SELECT jsonb_agg(completed ORDER BY completed.cycle DESC) FROM (
-      SELECT cycles.cycle, cycles.ended_at AS "endedAt",
+      SELECT cycles.cycle, cycles.ended_at AS "endedAt", cycles.pruned_through IS NULL AS "deliveriesAvailable",
+        cycles.final_scorecard AS scorecard,
         (SELECT jsonb_agg(jsonb_build_object('number', innings.innings, 'teamId', innings.batting_team,
           'runs', innings.runs, 'wickets', innings.wickets, 'legalBalls', innings.legal_balls)
           ORDER BY innings.innings)
          FROM innings WHERE innings.match_id = cycles.match_id AND innings.cycle = cycles.cycle) AS innings,
-        (SELECT score_after->'matchResult' FROM balls WHERE balls.match_id = cycles.match_id
-          AND balls.cycle = cycles.cycle ORDER BY innings DESC, over_number DESC, seq DESC LIMIT 1) AS result
+        COALESCE(cycles.final_result, (SELECT score_after->'matchResult' FROM balls WHERE balls.match_id = cycles.match_id
+          AND balls.cycle = cycles.cycle ORDER BY seq DESC LIMIT 1)) AS result
       FROM match_cycles AS cycles WHERE cycles.match_id = matches.id AND cycles.ended_at IS NOT NULL
       ORDER BY cycles.cycle DESC LIMIT 12
     ) AS completed
@@ -130,14 +138,17 @@ export async function readMatchHistory(matchId) {
 }
 
 export async function readCycleDeliveries(matchId, cycle, before, { completedOnly = true, pageSize = 12 } = {}) {
-  const exists = await pool.query('SELECT 1 FROM match_cycles WHERE match_id=$1 AND cycle=$2 AND (NOT $3 OR ended_at IS NOT NULL)',
-    [matchId, cycle, completedOnly])
-  if (!exists.rowCount) return null
-  const { rows } = await pool.query(`SELECT ${columns} ${ballJoins}
-    WHERE balls.match_id=$1 AND balls.cycle=$2 AND ($3::bigint IS NULL OR balls.seq < $3)
-    ORDER BY balls.seq DESC LIMIT $4`, [matchId, cycle, before, pageSize + 1])
-  const balls = rows.slice(0, pageSize).map(toBall)
-  return { balls, nextBefore: rows.length > balls.length ? balls.at(-1).seq : null }
+  const { rows } = await pool.query(`SELECT cycles.pruned_through, page.* FROM match_cycles AS cycles
+    LEFT JOIN LATERAL (SELECT ${columns} ${ballJoins}
+      WHERE balls.match_id=$1 AND balls.cycle=$2 AND ($3::bigint IS NULL OR balls.seq < $3)
+      ORDER BY balls.seq DESC LIMIT $4) AS page ON true
+    WHERE cycles.match_id=$1 AND cycles.cycle=$2 AND (NOT $5 OR cycles.ended_at IS NOT NULL)
+    ORDER BY page.seq DESC`, [matchId, cycle, before, pageSize + 1, completedOnly])
+  if (!rows.length) return null
+  if (rows[0].pruned_through !== null) return { balls: [], nextBefore: null, deliveriesExpired: true }
+  const deliveries = rows.filter(row => row.seq !== null)
+  const balls = deliveries.slice(0, pageSize).map(toBall)
+  return { balls, nextBefore: deliveries.length > balls.length ? balls.at(-1).seq : null }
 }
 
 export async function readScorecard(matchId) {
@@ -160,23 +171,7 @@ export async function readScorecard(matchId) {
     lastSeq: Number(row.last_seq),
     teams: row.teams,
     lastCompletedOver: row.last_over,
-    innings: state?.match.innings.map(innings => {
-      const battingTeam = state.match.teams.find(team => team.id === innings.battingTeamId)
-      return {
-        number: innings.number,
-        teamId: innings.battingTeamId,
-        ended: Boolean(innings.endReason),
-        score: getInningsScore(innings, state.match.ballLimit),
-        extras: innings.extras,
-        batting: battingTeam.playerIds.map(id => ({
-          id, name: row.names?.[id] ?? 'Unknown player', ...innings.batting[id],
-          didBat: !innings.waitingBatters.includes(id)
-        })),
-        bowling: Object.entries(innings.bowling)
-          .filter(([, player]) => player.legalBalls || player.runs || player.wickets)
-          .map(([id, player]) => ({ id, name: row.names?.[id] ?? 'Unknown player', ...player }))
-      }
-    }) ?? []
+    innings: state ? scorecardInnings(state.match, row.names ?? {}) : []
   }
 }
 
@@ -232,15 +227,22 @@ export async function advanceMatch(matchId, { minimumDelay = 0, pacing, outcome 
 
 async function getActiveMatch(client, row) {
   if (row.scoring_state && !row.scoring_state.match.result) return row.scoring_state
-  const { rows } = await client.query(`SELECT id, team_id FROM players
-    WHERE team_id IN ($1, $2) ORDER BY id`, [row.team_a, row.team_b])
   const cycle = await readOpeningCycle(client, row.id)
-  const roster = id => ({ id, playerIds: rows.filter(player => player.team_id === id).map(player => player.id) })
-  const match = createMatch({ battingFirst: roster(row.team_a), bowlingFirst: roster(row.team_b), overs: row.overs })
+  const { match } = await createCycleScore(client, row)
   await client.query(`INSERT INTO match_cycles (match_id, cycle, started_at) VALUES ($1,$2,clock_timestamp())
     ON CONFLICT (match_id, cycle) DO UPDATE SET started_at=EXCLUDED.started_at
     WHERE match_cycles.started_at IS NULL`, [row.id, cycle])
   return { cycle, match }
+}
+
+export async function createCycleScore(client, { team_a, team_b, overs }) {
+  const { rows } = await client.query(`SELECT id, team_id, name FROM players
+    WHERE team_id IN ($1, $2) ORDER BY id`, [team_a, team_b])
+  const roster = id => ({ id, playerIds: rows.filter(player => player.team_id === id).map(player => player.id) })
+  return {
+    match: createMatch({ battingFirst: roster(team_a), bowlingFirst: roster(team_b), overs }),
+    names: Object.fromEntries(rows.map(player => [player.id, player.name]))
+  }
 }
 
 async function saveDelivery(client, matchId, seq, cycle, { match, ball, result }, queueCommentary) {
@@ -273,7 +275,11 @@ async function saveDelivery(client, matchId, seq, cycle, { match, ball, result }
     describeDelivery({ ...ball, runs: ball.batRuns }), queueCommentary
   ])
   if (result) {
-    await client.query('UPDATE match_cycles SET ended_at = clock_timestamp() WHERE match_id = $1 AND cycle = $2', [matchId, cycle])
+    const { rows: [players] } = await client.query(`SELECT jsonb_object_agg(id, name) AS names
+      FROM players WHERE team_id IN ($1, $2)`, match.teams.map(team => team.id))
+    await client.query(`UPDATE match_cycles SET ended_at = clock_timestamp(), final_result = $3, final_scorecard = $4
+      WHERE match_id = $1 AND cycle = $2`,
+    [matchId, cycle, result, JSON.stringify(scorecardInnings(match, players.names ?? {}))])
   }
   return toBall(saved)
 }

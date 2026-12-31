@@ -19,7 +19,7 @@ export function MatchCommentary({ match, liveDeliveries }) {
     return () => controller.abort()
   }, [id, cycle, finished])
 
-  const completed = history.filter(game => game.cycle !== cycle)
+  const completed = history.filter(game => game.cycle !== cycle && game.deliveriesAvailable !== false)
   const selectedMatch = selected === 'live' ? cycle : Number(selected)
 
   return <section className="match-commentary surface" aria-labelledby="commentary-heading">
@@ -45,6 +45,7 @@ function CommentaryFeed({ matchId, cycle, teams, liveDeliveries }) {
   const [updates, setUpdates] = useState(new Map())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  const [expired, setExpired] = useState(false)
   const [retry, setRetry] = useState(0)
   const pendingSequences = useRef([])
   const endedSeq = liveDeliveries.find(ball => ball.cycle === cycle && ball.inningsEnded)?.seq
@@ -56,12 +57,18 @@ function CommentaryFeed({ matchId, cycle, teams, liveDeliveries }) {
     async function load() {
       setLoading(true)
       setError(false)
+      setExpired(false)
       try {
         let before = null
         do {
           const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(6000)])
           const page = await fetchCommentaryPage(matchId, cycle, before, signal)
           if (controller.signal.aborted) return
+          if (page.deliveriesExpired) {
+            setSaved([])
+            setExpired(true)
+            return
+          }
           const firstPage = before === null
           setSaved(current => firstPage ? page.balls : [...current, ...page.balls])
           before = page.nextBefore
@@ -78,6 +85,7 @@ function CommentaryFeed({ matchId, cycle, teams, liveDeliveries }) {
   }, [matchId, cycle, retry])
 
   const deliveries = useMemo(() => {
+    if (expired) return []
     const bySequence = new Map(liveDeliveries.filter(ball => ball.cycle === cycle).map(ball => [ball.seq, ball]))
     for (const ball of saved) {
       if (bySequence.get(ball.seq)?.commentarySource !== 'ai') bySequence.set(ball.seq, ball)
@@ -86,7 +94,7 @@ function CommentaryFeed({ matchId, cycle, teams, liveDeliveries }) {
       const update = updates.get(ball.seq)
       return update && ball.commentarySource !== 'ai' ? { ...ball, ...update } : ball
     })
-  }, [cycle, liveDeliveries, saved, updates])
+  }, [cycle, expired, liveDeliveries, saved, updates])
 
   useEffect(() => {
     pendingSequences.current = deliveries.filter(ball => ball.commentarySource === 'pending')
@@ -156,7 +164,9 @@ function CommentaryFeed({ matchId, cycle, teams, liveDeliveries }) {
     {loading && <p className="commentary-status" role="status">
       {deliveries.length ? 'Loading earlier deliveries…' : 'Loading match commentary…'}
     </p>}
-    {!loading && !error && !deliveries.length && <p className="commentary-status">Waiting for the first delivery.</p>}
+    {!loading && !error && !deliveries.length && <p className="commentary-status">
+      {expired ? 'Ball-by-ball commentary has expired. The final scorecard is in Match history.' : 'Waiting for the first delivery.'}
+    </p>}
   </>
 }
 

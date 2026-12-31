@@ -1,5 +1,6 @@
 import { app } from './app.js'
 import { startDemoSimulator } from './services/cricket/demoSimulator.js'
+import { startDeliveryRetention } from './services/cricket/deliveryRetention.js'
 import { attachMatchWebSocket } from './websocket/matchWebSocket.js'
 import { serveFrontend } from './serveFrontend.js'
 import { startCommentaryWorker } from './services/ai/commentaryWorker.js'
@@ -13,6 +14,7 @@ const matchBus = process.env.REDIS_URL ?
 const server = app.listen({ port, host: process.env.HOST || undefined }, () => {
   console.log('Krikbuzz API listening on port', server.address().port)
   if (process.env.DEMO_SIMULATOR_ENABLED !== 'false') server.once('close', startDemoSimulator())
+  server.once('close', startDeliveryRetention())
   server.once('close', startCommentaryWorker())
   server.once('close', startInningsSummaryWorker())
 })

@@ -14,7 +14,7 @@ export function createMatchChatFeed() {
   }
 }
 
-export function connectMatchSocket({ matchId, since, onBall, onChat, onStatus }) {
+export function connectMatchSocket({ matchId, since, onBall, onChat, onStatus, onHistoryExpired }) {
   let lastSeq = since
   let delay = 250
   let socket
@@ -45,6 +45,11 @@ export function connectMatchSocket({ matchId, since, onBall, onChat, onStatus })
         return
       }
       if (event?.matchId !== matchId) return
+      if (event.type === 'history_expired' && Number.isSafeInteger(event.seq) && event.seq > lastSeq) {
+        lastSeq = event.seq
+        onHistoryExpired?.()
+        return
+      }
       if (event.type === 'chat' && Array.isArray(event.messages)) {
         onChat?.(event.messages)
         return
